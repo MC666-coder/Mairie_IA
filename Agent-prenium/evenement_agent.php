@@ -9,6 +9,7 @@ require_once __DIR__ . '/../Backend/Config/session_init.php';
 require_once __DIR__ . '/../Backend/Middleware/auth.php';
 require_once __DIR__ . '/../Backend/Fonctions/gabarit_agent.php';
 require_once __DIR__ . '/../Backend/Fonctions/evenements_agent.php';
+require_once __DIR__ . '/../Backend/Config/app.php'; // NOM_COMMUNE (lien vers la carte)
 
 header("X-Frame-Options: DENY");
 header("X-Content-Type-Options: nosniff");
@@ -48,12 +49,14 @@ $modifiable = !$evenement || peutModifierEvenement($evenement, $agent_id);
 
 /* Valeurs du formulaire : saisie renvoyée après une erreur, sinon l'événement, sinon vide */
 $saisie = [
-    'titre' => '', 'lieu' => '', 'description' => '', 'version_courte' => '', 'version_longue' => '',
+    'titre' => '', 'lieu' => '', 'adresse' => '', 'description' => '', 'version_courte' => '', 'version_longue' => '',
     'date_debut' => '', 'date_fin' => '', 'service_id' => (string) ($agent['service_id'] ?? ''),
     'agent_responsable_id' => (string) $agent_id,
+    'public_vise' => '', 'age_min' => '', 'age_max' => '',
 ];
 if ($evenement) {
-    foreach (['titre', 'lieu', 'description', 'version_courte', 'version_longue'] as $champ) {
+    foreach (['titre', 'lieu', 'adresse', 'description', 'version_courte', 'version_longue',
+              'public_vise', 'age_min', 'age_max'] as $champ) {
         $saisie[$champ] = (string) ($evenement[$champ] ?? '');
     }
     $saisie['date_debut'] = dateVersChamp($evenement['date_debut']);
@@ -147,10 +150,30 @@ $inactif = $modifiable ? '' : 'disabled';
                                value="<?= eAgent($saisie['date_fin']) ?>" class="champ-agent mt-1 w-full">
                     </div>
                 </div>
-                <div>
-                    <label for="lieu" class="text-sm font-semibold text-encre-800">Lieu</label>
-                    <input type="text" id="lieu" name="lieu" maxlength="<?= LIMITES_EVENEMENT['lieu'] ?>"
-                           value="<?= eAgent($saisie['lieu']) ?>" class="champ-agent mt-1 w-full" placeholder="Place de la Mairie">
+                <div class="grid gap-4 sm:grid-cols-2">
+                    <div>
+                        <label for="lieu" class="text-sm font-semibold text-encre-800">Nom du lieu</label>
+                        <input type="text" id="lieu" name="lieu" maxlength="<?= LIMITES_EVENEMENT['lieu'] ?>"
+                               value="<?= eAgent($saisie['lieu']) ?>" class="champ-agent mt-1 w-full" placeholder="Salle des fêtes"
+                               aria-describedby="aide-lieu">
+                        <p id="aide-lieu" class="mt-1 text-xs text-encre-500">Affiché aux citoyens.</p>
+                    </div>
+                    <div>
+                        <label for="adresse" class="text-sm font-semibold text-encre-800">Adresse</label>
+                        <input type="text" id="adresse" name="adresse" maxlength="<?= LIMITES_EVENEMENT['adresse'] ?>"
+                               value="<?= eAgent($saisie['adresse']) ?>" class="champ-agent mt-1 w-full" placeholder="12 rue de la Plage"
+                               autocomplete="off" aria-describedby="aide-adresse">
+                        <p id="aide-adresse" class="mt-1 text-xs text-encre-500">Numéro et rue (la commune est ajoutée seule).</p>
+                        <!-- Vérifier sur la carte AVANT d'enregistrer : lien mis à jour pendant la saisie (evenement_agent.js) -->
+                        <?php $carte = lienCarteEvenement($saisie['lieu'], $saisie['adresse'], NOM_COMMUNE); ?>
+                        <a id="voir-carte" href="<?= eAgent($carte ?: '#') ?>" target="_blank" rel="noopener noreferrer"
+                           data-url="<?= eAgent(URL_CARTE) ?>" data-commune="<?= eAgent(NOM_COMMUNE) ?>"
+                           class="mt-1.5 inline-flex items-center gap-1.5 rounded-lg px-2 py-1 -ml-2 text-xs font-semibold text-marque-700 transition hover:bg-marque-50 hover:text-marque-800"
+                           <?= $carte === '' ? 'hidden' : '' ?>>
+                            <?= icone('position') ?> Voir l’adresse sur la carte
+                            <span class="sr-only">(ouvre Google Maps dans un nouvel onglet)</span>
+                        </a>
+                    </div>
                 </div>
             </fieldset>
 
@@ -173,6 +196,32 @@ $inactif = $modifiable ? '' : 'disabled';
                     <textarea id="version_longue" name="version_longue" rows="4" maxlength="<?= LIMITES_EVENEMENT['version_longue'] ?>"
                               class="champ-agent mt-1 w-full" placeholder="Facultatif : texte plus complet pour la page de l’événement"><?= eAgent($saisie['version_longue']) ?></textarea>
                 </div>
+            </fieldset>
+
+            <fieldset class="m-0 grid min-w-0 gap-4 border-0 border-t border-encre-100 p-0 pt-5" <?= $inactif ?>>
+                <legend class="etiquette-agent float-left mb-1 w-full">Public visé</legend>
+                <div class="clear-left grid gap-4 sm:grid-cols-[minmax(0,2fr)_minmax(0,1fr)_minmax(0,1fr)]">
+                    <div>
+                        <label for="public_vise" class="text-sm font-semibold text-encre-800">Pour qui ?</label>
+                        <select id="public_vise" name="public_vise" class="champ-agent mt-1 w-full" aria-describedby="aide-public">
+                            <option value="">Non précisé</option>
+                            <?php foreach (PUBLICS_EVENEMENT as $cle => [$libelle]): ?>
+                                <option value="<?= $cle ?>" <?= $saisie['public_vise'] === $cle ? 'selected' : '' ?>><?= eAgent($libelle) ?></option>
+                            <?php endforeach; ?>
+                        </select>
+                    </div>
+                    <div>
+                        <label for="age_min" class="text-sm font-semibold text-encre-800">Âge min.</label>
+                        <input type="number" id="age_min" name="age_min" min="0" max="<?= AGE_MAX_EVENEMENT ?>" inputmode="numeric"
+                               value="<?= eAgent($saisie['age_min']) ?>" class="champ-agent mt-1 w-full" placeholder="8">
+                    </div>
+                    <div>
+                        <label for="age_max" class="text-sm font-semibold text-encre-800">Âge max.</label>
+                        <input type="number" id="age_max" name="age_max" min="0" max="<?= AGE_MAX_EVENEMENT ?>" inputmode="numeric"
+                               value="<?= eAgent($saisie['age_max']) ?>" class="champ-agent mt-1 w-full" placeholder="14">
+                    </div>
+                </div>
+                <p id="aide-public" class="-mt-2 text-xs text-encre-500">Affiché en couleur sur la page de l’événement (ex. « Jeunes · 8-14 ans »). Âges facultatifs.</p>
             </fieldset>
 
             <fieldset class="m-0 grid min-w-0 gap-4 border-0 border-t border-encre-100 p-0 pt-5" <?= $inactif ?>>
@@ -281,5 +330,6 @@ $inactif = $modifiable ? '' : 'disabled';
 </main>
 
 <?= finPageAgent() ?>
+<script src="assets/js/evenement_agent.js?v=<?= @filemtime(__DIR__ . '/assets/js/evenement_agent.js') ?>" defer></script>
 </body>
 </html>

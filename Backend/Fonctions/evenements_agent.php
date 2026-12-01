@@ -19,6 +19,8 @@
    dans evenements_publics.php : publier = remplir ces deux conditions.
    ========================================================= */
 
+require_once __DIR__ . '/publics_evenement.php'; // PUBLICS_EVENEMENT, texteAges()
+
 /** Statuts : libellé et couleurs de la pastille. */
 const STATUTS_EVENEMENT = [
     'brouillon'  => ['Brouillon',  'bg-encre-100 text-encre-600 ring-encre-500/20'],
@@ -33,7 +35,7 @@ const STATUTS_MODIFIABLES_AGENT = ['brouillon', 'en_attente', 'refuse'];
 
 /** Longueurs maximales des champs texte. */
 const LIMITES_EVENEMENT = [
-    'titre' => 255, 'lieu' => 255, 'description' => 5000,
+    'titre' => 255, 'lieu' => 255, 'adresse' => 255, 'description' => 5000,
     'version_courte' => 300, 'version_longue' => 20000,
 ];
 
@@ -101,8 +103,9 @@ function champVersDate(string $valeur): ?DateTimeImmutable
 function lireFormulaireEvenement(PDO $pdo, array $post): array
 {
     $saisie = [];
-    foreach (['titre', 'lieu', 'description', 'version_courte', 'version_longue',
-              'date_debut', 'date_fin', 'service_id', 'agent_responsable_id'] as $champ) {
+    foreach (['titre', 'lieu', 'adresse', 'description', 'version_courte', 'version_longue',
+              'date_debut', 'date_fin', 'service_id', 'agent_responsable_id',
+              'public_vise', 'age_min', 'age_max'] as $champ) {
         $valeur = $post[$champ] ?? '';
         $saisie[$champ] = is_string($valeur) ? trim(str_replace("\r\n", "\n", $valeur)) : '';
     }
@@ -146,6 +149,24 @@ function lireFormulaireEvenement(PDO $pdo, array $post): array
         }
     }
 
+    // Public visé (liste blanche) et tranche d'âge facultative
+    if ($saisie['public_vise'] !== '' && !isset(PUBLICS_EVENEMENT[$saisie['public_vise']])) {
+        return [null, $saisie, 'Choisissez un public dans la liste.'];
+    }
+    $ages = [];
+    foreach (['age_min' => 'minimum', 'age_max' => 'maximum'] as $champ => $libelle) {
+        if ($saisie[$champ] === '') {
+            $ages[$champ] = null;
+        } elseif (ctype_digit($saisie[$champ]) && (int) $saisie[$champ] <= AGE_MAX_EVENEMENT) {
+            $ages[$champ] = (int) $saisie[$champ];
+        } else {
+            return [null, $saisie, "L’âge $libelle doit être un nombre entre 0 et " . AGE_MAX_EVENEMENT . '.'];
+        }
+    }
+    if ($ages['age_min'] !== null && $ages['age_max'] !== null && $ages['age_min'] > $ages['age_max']) {
+        return [null, $saisie, 'L’âge minimum doit être inférieur ou égal à l’âge maximum.'];
+    }
+
     $vide = fn (string $texte) => $texte === '' ? null : $texte;
     return [[
         'titre'                => $saisie['titre'],
@@ -155,6 +176,10 @@ function lireFormulaireEvenement(PDO $pdo, array $post): array
         'date_debut'           => $debut->format('Y-m-d H:i:s'),
         'date_fin'             => $fin->format('Y-m-d H:i:s'),
         'lieu'                 => $vide($saisie['lieu']),
+        'adresse'              => $vide($saisie['adresse']),
+        'public_vise'          => $vide($saisie['public_vise']),
+        'age_min'              => $ages['age_min'],
+        'age_max'              => $ages['age_max'],
         'service_id'           => $serviceId,
         'agent_responsable_id' => $responsableId,
     ], $saisie, ''];
@@ -163,7 +188,7 @@ function lireFormulaireEvenement(PDO $pdo, array $post): array
 function libelleChampEvenement(string $champ): string
 {
     return [
-        'titre' => 'Titre', 'lieu' => 'Lieu', 'description' => 'Description',
+        'titre' => 'Titre', 'lieu' => 'Nom du lieu', 'adresse' => 'Adresse', 'description' => 'Description',
         'version_courte' => 'Résumé', 'version_longue' => 'Texte détaillé',
     ][$champ] ?? $champ;
 }
@@ -173,13 +198,15 @@ function creerEvenement(PDO $pdo, array $donnees, int $agentId, string $statut):
 {
     $stmt = $pdo->prepare("
         INSERT INTO evenements
-            (titre, description, version_courte, version_longue, date_debut, date_fin, lieu,
+            (titre, description, version_courte, version_longue, date_debut, date_fin, lieu, adresse,
+             public_vise, age_min, age_max,
              service_id, agent_createur_id, agent_responsable_id, statut, visible_citoyens)
-        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 0)
+        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 0)
     ");
     $stmt->execute([
         $donnees['titre'], $donnees['description'], $donnees['version_courte'], $donnees['version_longue'],
-        $donnees['date_debut'], $donnees['date_fin'], $donnees['lieu'],
+        $donnees['date_debut'], $donnees['date_fin'], $donnees['lieu'], $donnees['adresse'],
+        $donnees['public_vise'], $donnees['age_min'], $donnees['age_max'],
         $donnees['service_id'], $agentId, $donnees['agent_responsable_id'], $statut,
     ]);
     return (int) $pdo->lastInsertId();
@@ -191,12 +218,14 @@ function modifierEvenement(PDO $pdo, int $id, array $donnees): void
     $stmt = $pdo->prepare("
         UPDATE evenements
         SET titre = ?, description = ?, version_courte = ?, version_longue = ?,
-            date_debut = ?, date_fin = ?, lieu = ?, service_id = ?, agent_responsable_id = ?
+            date_debut = ?, date_fin = ?, lieu = ?, adresse = ?, public_vise = ?, age_min = ?, age_max = ?,
+            service_id = ?, agent_responsable_id = ?
         WHERE id = ?
     ");
     $stmt->execute([
         $donnees['titre'], $donnees['description'], $donnees['version_courte'], $donnees['version_longue'],
-        $donnees['date_debut'], $donnees['date_fin'], $donnees['lieu'],
+        $donnees['date_debut'], $donnees['date_fin'], $donnees['lieu'], $donnees['adresse'],
+        $donnees['public_vise'], $donnees['age_min'], $donnees['age_max'],
         $donnees['service_id'], $donnees['agent_responsable_id'], $id,
     ]);
 }
