@@ -18,6 +18,7 @@ require_once __DIR__ . '/icones.php';
 const MENU_AGENT = [
     'tableau'   => ['dashboard_agent.php',   'Tableau de bord',       'tableau',         false],
     'demandes'  => ['gestion_demandes.php',  'Gestion des demandes',  'boite-reception', false],
+    'evenements'=> ['gestion_evenements.php','Agenda municipal',      'calendrier',      false],
     'agents'    => ['inscription_agent.php', 'Créer un agent',        'inscription',     true],
 ];
 

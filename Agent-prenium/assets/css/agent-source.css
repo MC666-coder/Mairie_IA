@@ -17,6 +17,7 @@
 @source "../js/*.js";
 @source "../../../Backend/Fonctions/gabarit_agent.php";
 @source "../../../Backend/Fonctions/auth_agent.php";
+@source "../../../Backend/Fonctions/evenements_agent.php";
 
 @theme {
     /* Couleur de marque : émeraude */
