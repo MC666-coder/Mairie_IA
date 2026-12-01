@@ -24,6 +24,8 @@ const MENU_AGENT = [
     'demandes'   => ['gestion_demandes.php',   'Gestion des demandes', 'boite-reception', ['voir_toutes_demandes', 'voir_demandes_service', 'voir_demandes_a_orienter']],
     'evenements' => ['gestion_evenements.php', 'Agenda municipal',     'calendrier',      ['proposer_evenement']],
     'agents'     => ['gestion_agents.php',     'Agents et droits',     'groupe',          ['gerer_agents']],
+    'rgpd'       => ['donnees_personnelles.php', 'Données personnelles', 'cadenas',       ['rgpd']],
+    'journal'    => ['journal_securite.php',   'Journal de sécurité',  'bouclier',        ['rgpd']],
 ];
 
 /** Feuille de style du portail agent (version = date du fichier, pour éviter l'ancien cache). */

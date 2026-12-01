@@ -87,7 +87,7 @@ const FONCTIONS_AGENT = [
  */
 const PERMISSIONS_PROFILS = [
     'administrateur' => [
-        'gerer_agents',
+        'gerer_agents', 'rgpd',
         'voir_toutes_demandes', 'traiter_toutes_demandes', 'attribuer_toutes_demandes', 'reorienter_demande',
         'cloturer_toutes_demandes',
         'proposer_evenement', 'publier_tous_evenements', 'modifier_tous_evenements',
@@ -136,6 +136,7 @@ const TABLEAU_DROITS = [
     'Proposer un événement'                 => ['proposer_evenement', null, ''],
     'Publier un événement'                  => ['publier_tous_evenements', 'publier_evenements_service', 'son service'],
     'Statistiques de toute la mairie'       => ['statistiques_globales', null, ''],
+    'RGPD : données des citoyens, journaux' => ['rgpd', null, ''],
 ];
 
 /** Case du tableau des droits pour un profil : 'tout', le texte de la limite, ou '' (aucun droit). */

@@ -24,6 +24,8 @@ define('NOM_COMMUNE',    $_ENV['NOM_COMMUNE'] ?? 'Ma Commune');
 define('MAIRIE_TELEPHONE', $_ENV['MAIRIE_TELEPHONE'] ?? '02 51 00 00 00');
 define('MAIRIE_EMAIL',     $_ENV['MAIRIE_EMAIL'] ?? 'contact@mairie-exemple.fr');
 define('MAIRIE_ADRESSE',   $_ENV['MAIRIE_ADRESSE'] ?? 'Place de la Mairie, 85220 L’Aiguillon-sur-Vie');
+// Contact du référent RGPD / DPO (politique de confidentialité) : par défaut, l'e-mail de la mairie
+define('DPO_EMAIL',        $_ENV['DPO_EMAIL'] ?? MAIRIE_EMAIL);
 
 /**
  * URL absolue vers une page du site (pour les liens envoyés par email).

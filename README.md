@@ -238,6 +238,14 @@ Chaque agent a une **fonction** (son vrai poste parmi une trentaine : « Secrét
 
 La **clôture** d'une demande (et sa réouverture) est la validation finale : l'agent la passe en « Résolue », son responsable de service ou la direction la clôture.
 
+### Données personnelles (RGPD)
+
+- **Côté citoyen** : la page « Mes données » permet de télécharger une copie de ses données (fichier JSON) et de demander leur effacement. La page publique « Politique de confidentialité » explique les données collectées, leurs durées et les droits.
+- **Côté mairie** (permission `rgpd`, donnée à l'administrateur) : la page « Données personnelles » retrouve un citoyen par son e-mail exact, exporte ses données et les **anonymise** ; la page « Journal de sécurité » affiche les journaux (connexions, droits, RGPD…).
+- **Effacement = anonymisation** : une demande traitée est un document administratif que la mairie doit garder. On supprime donc l'identité, le compte et les données annexes (newsletter, notifications, jeu) ; les demandes restent, sans nom. C'est refusé tant qu'une demande est en cours.
+- Chaque action est inscrite au **registre des demandes RGPD** (sans donnée personnelle) ; délai de réponse : un mois.
+- Contact affiché : variable `DPO_EMAIL` du fichier `.env` (par défaut, l'e-mail de la mairie). Migration : `017_rgpd.sql`.
+
 Les droits sont définis à un seul endroit, `Backend/Middleware/permissions.php`, et vérifiés côté serveur sur chaque page et chaque action. Pour une grande mairie, il suffit d'y modifier les tableaux (par exemple, retirer à l'administrateur l'accès aux demandes).
 
 ---

@@ -36,6 +36,7 @@ const MENU_CITOYEN = [
     'tableau'  => ['Portail_citoyen.php', 'Tableau de bord', 'tableau'],
     'demande'  => ['nouvelle_demande.php', 'Créer une demande', 'plus'],
     'jeu'      => ['Jeu-enigme.php', 'Énigmes', 'trophee'],
+    'donnees'  => ['mes_donnees.php', 'Mes données', 'cadenas'],
 ];
 
 /** Feuille Tailwind + script du menu (dans le <head>, APRÈS les autres feuilles de style). */
@@ -183,7 +184,7 @@ function piedDePage(): string
         . '<li><a class="' . $lien . '" href="mentions-legales.php">Mentions légales</a></li>'
         . '<li><a class="' . $lien . '" href="politique-confidentialite.php">Politique de confidentialité</a></li>'
         . '<li><a class="' . $lien . '" href="accessibilite.php">Accessibilité</a></li>'
-        . '<li><a class="' . $lien . '" href="rgpd.php">Données personnelles (RGPD)</a></li>'
+        . '<li><a class="' . $lien . '" href="mes_donnees.php">Mes données personnelles (RGPD)</a></li>'
         . '</ul></div>'
         // Colonne 4 : coordonnées et horaires
         . '<div><p class="' . $titre . '">Nous trouver</p><ul class="m-0 flex list-none flex-col gap-3 p-0">'
