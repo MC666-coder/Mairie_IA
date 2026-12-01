@@ -15,15 +15,16 @@
 
 -- 1) Liste élargie (anciennes + nouvelles valeurs) le temps de convertir
 ALTER TABLE agents MODIFY niveau_acces
-    ENUM('agent','manager','admin','administrateur','direction','responsable','accueil','communication')
+    ENUM('agent','manager','admin','administrateur','direction','responsable','accueil','communication','elu')
     NOT NULL DEFAULT 'agent';
 
 UPDATE agents SET niveau_acces = 'administrateur' WHERE niveau_acces = 'admin';
 UPDATE agents SET niveau_acces = 'responsable'    WHERE niveau_acces = 'manager';
 
 -- 2) Seules les nouvelles valeurs restent autorisées
+--    (« elu » vient de la migration 016 : listé ici pour que relancer 014 ne l'efface pas)
 ALTER TABLE agents MODIFY niveau_acces
-    ENUM('administrateur','direction','responsable','agent','accueil','communication')
+    ENUM('administrateur','direction','responsable','agent','accueil','communication','elu')
     NOT NULL DEFAULT 'agent';
 
 -- 3) Fonctions : anciennes valeurs génériques -> fonction réelle selon le profil

@@ -77,6 +77,16 @@ function peutTraiterDemande(array $demande): bool
         || (peut('traiter_ses_demandes') && demandeAMoi($demande));
 }
 
+/**
+ * Clôturer (ou rouvrir une demande clôturée) : validation finale réservée
+ * à la direction et au responsable du service. L'agent s'arrête à « Résolue ».
+ */
+function peutCloturerDemande(array $demande): bool
+{
+    return peut('cloturer_toutes_demandes')
+        || (peut('cloturer_demandes_service') && demandeDeMonService($demande));
+}
+
 /** Attribuer la demande à n'importe quel agent (ou à un agent du service pour un responsable). */
 function peutAttribuerDemande(array $demande): bool
 {

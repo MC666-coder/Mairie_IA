@@ -36,7 +36,7 @@ $agents = $pdo->query("
     SELECT a.id, a.prenom, a.nom, a.email, a.role, a.niveau_acces, a.statut, a.doit_definir_mot_de_passe,
            a.identifiant_agent, s.nom_service
     FROM agents a LEFT JOIN services s ON s.id = a.service_id
-    ORDER BY FIELD(a.niveau_acces, 'administrateur', 'direction', 'responsable', 'agent', 'accueil', 'communication'),
+    ORDER BY FIELD(a.niveau_acces, 'administrateur', 'direction', 'elu', 'responsable', 'agent', 'accueil', 'communication'),
              a.nom, a.prenom
 ")->fetchAll(PDO::FETCH_ASSOC);
 

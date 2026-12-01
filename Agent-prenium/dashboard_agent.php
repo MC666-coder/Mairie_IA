@@ -52,13 +52,34 @@ if (!$agent) {
 --------------------------------------------------------- */
 // Chiffres et dernières demandes : seulement celles que le profil peut voir
 $voitDemandes = peutUnDe(['voir_toutes_demandes', 'voir_demandes_service', 'voir_demandes_a_orienter']);
+// Élu (lecture seule) : les chiffres de toute la mairie, sans accès au détail des demandes
+$voitChiffres = $voitDemandes || peut('statistiques_globales');
 [$conditionVisibles, $paramsVisibles] = conditionDemandesVisibles();
+$conditionChiffres = peut('statistiques_globales') ? '1 = 1' : $conditionVisibles;
+$paramsChiffres    = peut('statistiques_globales') ? [] : $paramsVisibles;
 $sousTitre = match (true) {
     peut('voir_toutes_demandes')     => 'Voici l’activité des demandes citoyennes de toute la mairie.',
     peut('voir_demandes_service')    => 'Voici l’activité des demandes de votre service.',
     peut('voir_demandes_a_orienter') => 'Voici les nouvelles demandes à orienter vers les services.',
+    peut('statistiques_globales')    => 'Voici l’activité de la mairie, service par service (lecture seule).',
     default                          => 'Bienvenue dans votre espace.',
 };
+
+/* Avancement par service (direction, administrateur, élus) : uniquement des nombres */
+$parService = [];
+if (peut('statistiques_globales')) {
+    $parService = $pdo->query("
+        SELECT s.nom_service,
+               SUM(d.statut IN ('nouvelle', 'analyse_ia'))  AS a_traiter,
+               SUM(d.statut IN ('en_cours', 'en_attente'))  AS en_cours,
+               SUM(d.statut IN ('resolue', 'cloturee'))     AS terminees,
+               COUNT(*)                                     AS total
+        FROM demandes d
+        LEFT JOIN services s ON s.id = d.service_id
+        GROUP BY d.service_id, s.nom_service
+        ORDER BY total DESC, s.nom_service
+    ")->fetchAll(PDO::FETCH_ASSOC);
+}
 
 $statQuery = $pdo->prepare("
     SELECT
@@ -67,8 +88,8 @@ $statQuery = $pdo->prepare("
     COALESCE(SUM(CASE WHEN d.statut = 'en_cours' THEN 1 ELSE 0 END), 0) AS en_cours,
     COALESCE(SUM(CASE WHEN d.statut = 'resolue' THEN 1 ELSE 0 END), 0) AS resolue
 FROM demandes d
-WHERE $conditionVisibles");
-$statQuery->execute($paramsVisibles);
+WHERE $conditionChiffres");
+$statQuery->execute($paramsChiffres);
 $stats = $statQuery->fetch(PDO::FETCH_ASSOC);
 
 /* ---------------------------------------------------------
@@ -166,25 +187,66 @@ $nbNouvelles = (int) $stats['nouvelle_demandes'];
         <?php endif; ?>
     </div>
 
-    <?php if ($voitDemandes): ?>
-    <!-- STATISTIQUES (limitées au périmètre du profil) -->
+    <?php if ($voitChiffres): ?>
+    <!-- STATISTIQUES (limitées au périmètre du profil ; simples chiffres pour un élu) -->
     <section class="mt-8 grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-4" aria-label="Statistiques des demandes">
         <?php foreach ($cartesStats as [$libelle, $nombre, $icone, $couleurs, $statut]): ?>
+            <?php if ($voitDemandes): ?>
             <a href="gestion_demandes.php?statut=<?= $statut ?>"
                title="Voir les demandes « <?= eAgent($libelle) ?> »"
                class="group rounded-2xl bg-white p-4 shadow-sm ring-1 ring-encre-900/5 transition hover:-translate-y-0.5 hover:shadow-md hover:ring-marque-500/30 sm:p-5">
+            <?php else: ?>
+            <div class="rounded-2xl bg-white p-4 shadow-sm ring-1 ring-encre-900/5 sm:p-5">
+            <?php endif; ?>
                 <div class="flex items-start justify-between gap-2">
                     <p class="text-sm font-medium text-encre-500"><?= eAgent($libelle) ?></p>
                     <span class="grid size-9 shrink-0 place-items-center rounded-xl text-lg <?= $couleurs ?>"><?= icone($icone) ?></span>
                 </div>
                 <p class="mt-2 text-3xl font-extrabold tracking-tight text-encre-900"><?= (int) $nombre ?></p>
+            <?php if ($voitDemandes): ?>
                 <p class="mt-1 inline-flex items-center gap-1 text-xs font-semibold text-encre-400 transition group-hover:text-marque-700">
                     Voir <?= icone('fleche-droite', 'transition group-hover:translate-x-0.5') ?>
                 </p>
             </a>
+            <?php else: ?>
+            </div>
+            <?php endif; ?>
         <?php endforeach; ?>
     </section>
+    <?php endif; ?>
 
+    <?php if ($parService): ?>
+    <!-- AVANCEMENT PAR SERVICE (nombres uniquement, aucune donnée personnelle) -->
+    <section class="carte-agent mt-8" aria-labelledby="titre-par-service">
+        <h2 id="titre-par-service" class="titre-carte"><?= icone('tableau') ?> Avancement par service</h2>
+        <div class="mt-4 overflow-x-auto">
+            <table class="w-full min-w-[520px] border-collapse text-sm">
+                <thead>
+                    <tr class="border-b border-encre-200 text-left text-xs font-semibold uppercase tracking-wider text-encre-500">
+                        <th scope="col" class="py-2 pr-3">Service</th>
+                        <th scope="col" class="px-2 py-2 text-right">À traiter</th>
+                        <th scope="col" class="px-2 py-2 text-right">En cours</th>
+                        <th scope="col" class="px-2 py-2 text-right">Terminées</th>
+                        <th scope="col" class="py-2 pl-2 text-right">Total</th>
+                    </tr>
+                </thead>
+                <tbody class="divide-y divide-encre-100">
+                    <?php foreach ($parService as $ligne): ?>
+                        <tr>
+                            <th scope="row" class="py-2.5 pr-3 text-left font-medium text-encre-800"><?= eAgent($ligne['nom_service'] ?? 'Sans service') ?></th>
+                            <td class="px-2 py-2.5 text-right <?= (int) $ligne['a_traiter'] > 0 ? 'font-bold text-sky-700' : 'text-encre-400' ?>"><?= (int) $ligne['a_traiter'] ?></td>
+                            <td class="px-2 py-2.5 text-right text-encre-700"><?= (int) $ligne['en_cours'] ?></td>
+                            <td class="px-2 py-2.5 text-right text-marque-700"><?= (int) $ligne['terminees'] ?></td>
+                            <td class="py-2.5 pl-2 text-right font-semibold text-encre-900"><?= (int) $ligne['total'] ?></td>
+                        </tr>
+                    <?php endforeach; ?>
+                </tbody>
+            </table>
+        </div>
+    </section>
+    <?php endif; ?>
+
+    <?php if ($voitDemandes): ?>
     <!-- DERNIÈRES DEMANDES -->
     <section class="mt-8 overflow-hidden rounded-2xl bg-white shadow-sm ring-1 ring-encre-900/5" aria-labelledby="titre-dernieres">
         <div class="flex items-center justify-between gap-3 border-b border-encre-100 px-5 py-4">
@@ -235,7 +297,7 @@ $nbNouvelles = (int) $stats['nouvelle_demandes'];
             </ul>
         <?php endif; ?>
     </section>
-    <?php else: ?>
+    <?php elseif (peut('proposer_evenement')): ?>
         <!-- Profil sans accès aux demandes (Communication) -->
         <section class="carte-agent mt-8 flex flex-col items-start gap-3 sm:flex-row sm:items-center sm:justify-between">
             <div>

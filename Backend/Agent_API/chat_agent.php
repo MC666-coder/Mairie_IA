@@ -32,6 +32,16 @@ if (!isset($_SESSION['agent_id']) || !isset($_SESSION['agent_role'])) {
     exit();
 }
 
+// L'assistant oriente les demandes : réservé aux profils qui voient des demandes
+// (pas l'élu en lecture seule ni la communication) — voir permissions.php
+require_once __DIR__ . '/../Middleware/permissions.php';
+rafraichir_droits_agent(); // compte désactivé : refusé tout de suite
+if (!peutUnDe(['voir_toutes_demandes', 'voir_demandes_service', 'voir_demandes_a_orienter'])) {
+    http_response_code(403);
+    echo json_encode(['error' => 'Votre profil n’a pas accès à l’assistant des demandes.']);
+    exit();
+}
+
 $agentId = (int) $_SESSION['agent_id'];
 $agentRole = $_SESSION['agent_role'];
 

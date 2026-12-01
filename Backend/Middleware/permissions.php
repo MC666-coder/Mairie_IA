@@ -32,6 +32,7 @@ const PROFILS_AGENT = [
     'agent'          => ['Agent',                  'Traite les demandes de son service qui lui sont attribuées.',                   'utilisateur'],
     'accueil'        => ['Accueil',                'Reçoit les nouvelles demandes et les oriente vers le bon service.',              'boite-reception'],
     'communication'  => ['Communication',          'Gère l’agenda de la commune. N’a pas accès aux demandes des citoyens.',          'megaphone'],
+    'elu'            => ['Élu (lecture seule)',    'Suit l’activité de la mairie (chiffres par service), sans rien modifier ni voir les données des citoyens.', 'tableau'],
 ];
 
 /**
@@ -39,24 +40,44 @@ const PROFILS_AGENT = [
  * (Le profil reste modifiable à la création et dans la gestion des agents.)
  */
 const FONCTIONS_AGENT = [
-    'Secrétaire de mairie'              => 'administrateur',
-    'Référent informatique'             => 'administrateur',
-    'Maire'                             => 'direction',
-    'Adjoint au maire'                  => 'direction',
-    'Directeur général des services'    => 'direction',
-    'Responsable de service'            => 'responsable',
-    'Responsable des services techniques' => 'responsable',
-    'Agent d’accueil'                   => 'accueil',
-    'Agent administratif polyvalent'    => 'agent',
-    'Agent d’état civil'                => 'agent',
-    'Agent d’urbanisme'                 => 'agent',
-    'Agent comptable'                   => 'agent',
-    'Agent technique'                   => 'agent',
-    'Policier municipal'                => 'agent',
-    'Garde champêtre'                   => 'agent',
-    'Agent du CCAS'                     => 'agent',
-    'Chargé de communication'           => 'communication',
-    'Animateur vie locale'              => 'communication',
+    // Administration générale
+    'Secrétaire de mairie'                  => 'administrateur',
+    'Référent informatique'                 => 'administrateur',
+    'Délégué à la protection des données (DPO)' => 'administrateur',
+    'Directeur général des services'        => 'direction',
+    // Élus (le maire peut aussi recevoir le profil Direction)
+    'Maire'                                 => 'elu',
+    'Adjoint au maire'                      => 'elu',
+    'Conseiller municipal'                  => 'elu',
+    // Responsables
+    'Responsable de service'                => 'responsable',
+    'Directeur des services techniques'     => 'responsable',
+    'Responsable des services techniques'   => 'responsable',
+    'Directeur du CCAS'                     => 'responsable',
+    // Accueil du public
+    'Agent d’accueil'                       => 'accueil',
+    'Agent de l’agence postale communale'   => 'accueil',
+    'Conseiller numérique'                  => 'accueil',
+    // Agents des services
+    'Agent administratif polyvalent'        => 'agent',
+    'Agent d’état civil'                    => 'agent',
+    'Agent d’urbanisme'                     => 'agent',
+    'Agent comptable'                       => 'agent',
+    'Gestionnaire RH et paie'               => 'agent',
+    'Agent du CCAS'                         => 'agent',
+    'Travailleur social'                    => 'agent',
+    'Agent technique'                       => 'agent',
+    'Agent de voirie'                       => 'agent',
+    'Agent des espaces verts'               => 'agent',
+    'Gardien de cimetière'                  => 'agent',
+    'Policier municipal'                    => 'agent',
+    'Agent de surveillance de la voie publique (ASVP)' => 'agent',
+    'Garde champêtre'                       => 'agent',
+    // Vie locale et communication
+    'Chargé de communication'               => 'communication',
+    'Animateur vie locale'                  => 'communication',
+    'Responsable vie associative et sportive' => 'communication',
+    'Bibliothécaire'                        => 'communication',
 ];
 
 /**
@@ -68,16 +89,19 @@ const PERMISSIONS_PROFILS = [
     'administrateur' => [
         'gerer_agents',
         'voir_toutes_demandes', 'traiter_toutes_demandes', 'attribuer_toutes_demandes', 'reorienter_demande',
+        'cloturer_toutes_demandes',
         'proposer_evenement', 'publier_tous_evenements', 'modifier_tous_evenements',
         'statistiques_globales',
     ],
     'direction' => [
         'voir_toutes_demandes', 'traiter_toutes_demandes', 'attribuer_toutes_demandes', 'reorienter_demande',
+        'cloturer_toutes_demandes',
         'proposer_evenement', 'publier_tous_evenements', 'modifier_tous_evenements',
         'statistiques_globales',
     ],
     'responsable' => [
         'voir_demandes_service', 'traiter_demandes_service', 'attribuer_demandes_service', 'reorienter_demande',
+        'cloturer_demandes_service',
         'proposer_evenement', 'publier_evenements_service',
     ],
     'agent' => [
@@ -89,6 +113,10 @@ const PERMISSIONS_PROFILS = [
     ],
     'communication' => [
         'proposer_evenement', 'publier_tous_evenements', 'modifier_tous_evenements',
+    ],
+    // Lecture seule : des chiffres, jamais le détail des demandes (données personnelles)
+    'elu' => [
+        'statistiques_globales',
     ],
 ];
 
@@ -104,6 +132,7 @@ const TABLEAU_DROITS = [
     'Attribuer une demande à un agent'      => ['attribuer_toutes_demandes', 'attribuer_demandes_service', 'son service'],
     'Prendre en charge une demande libre'   => ['attribuer_toutes_demandes', 'prendre_en_charge', 'son service'],
     'Traiter (statut, documents, notes)'    => ['traiter_toutes_demandes', 'traiter_demandes_service', 'son service'],
+    'Clôturer ou rouvrir une demande'       => ['cloturer_toutes_demandes', 'cloturer_demandes_service', 'son service'],
     'Proposer un événement'                 => ['proposer_evenement', null, ''],
     'Publier un événement'                  => ['publier_tous_evenements', 'publier_evenements_service', 'son service'],
     'Statistiques de toute la mairie'       => ['statistiques_globales', null, ''],

@@ -177,7 +177,8 @@ function finPageAgent(bool $avecAssistant = true): string
     $v = fn (string $f) => @filemtime(__DIR__ . '/../../' . $f);
     $html = "</div>\n";
 
-    if ($avecAssistant) {
+    // Assistant IA (orientation des demandes) : seulement pour les profils qui voient des demandes
+    if ($avecAssistant && peutUnDe(['voir_toutes_demandes', 'voir_demandes_service', 'voir_demandes_a_orienter'])) {
         $html .= assistantAgent();
         $html .= '<script src="../Frontend/assets/js/icones.js?v=' . $v('Frontend/assets/js/icones.js') . '" defer></script>' . "\n";
         $html .= '<script src="../Frontend/IA/assistant.js?v=' . $v('Frontend/IA/assistant.js') . '" defer></script>' . "\n";

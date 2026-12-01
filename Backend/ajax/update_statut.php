@@ -25,8 +25,14 @@ if (!isset($_GET['id']) || !is_numeric($_GET['id'])) {
 
 $demande_id = intval($_GET['id']);
 require_once __DIR__ . '/../Fonctions/acces_demandes.php';
-exigerDroitDemande($pdo, $demande_id, 'peutTraiterDemande'); // statut : droit de traiter la demande
+$demandeDroits = exigerDroitDemande($pdo, $demande_id, 'peutTraiterDemande'); // statut : droit de traiter la demande
 $nouveau_statut = $_POST['statut'] ?? null;
+
+// Clôturer, ou rouvrir une demande clôturée : responsable du service ou direction
+if (($nouveau_statut === 'cloturee' || $demandeDroits['statut'] === 'cloturee')
+    && $nouveau_statut !== $demandeDroits['statut'] && !peutCloturerDemande($demandeDroits)) {
+    refuser_acces(403, 'Seul le responsable du service (ou la direction) peut clôturer ou rouvrir une demande. Passez-la en « Résolue ».');
+}
 
 if (!$nouveau_statut) {
     echo json_encode(["success" => false, "message" => "Statut manquant."]);

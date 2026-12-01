@@ -130,6 +130,7 @@ $nb_pj_citoyen = $pjQuery->fetchColumn();
       du service de la demande (tous les services pour la direction)
 --------------------------------------------------------- */
 $peutTraiter    = peutTraiterDemande($demande);
+$peutCloturer   = peutCloturerDemande($demande);
 $peutAttribuer  = peutAttribuerDemande($demande);
 $peutPrendre    = !$peutAttribuer && peutPrendreEnCharge($demande);
 $peutReorienter = peutReorienterDemande($demande);
@@ -387,18 +388,24 @@ $assigne    = $demande['agent_id'] ? trim(($demande['agent_prenom'] ?? '') . ' '
             <section class="carte-agent" aria-labelledby="titre-traitement">
                 <h2 id="titre-traitement" class="titre-carte"><?= icone('valide') ?> Traitement</h2>
 
-                <?php if ($peutTraiter): ?>
+                <?php if ($peutTraiter && ($demande['statut'] !== 'cloturee' || $peutCloturer)): ?>
                     <form id="form-statut" class="mt-4" data-demande-id="<?= (int) $demande_id ?>">
                         <label for="statut" class="etiquette-agent">Statut</label>
                         <div class="mt-1 flex gap-2">
                             <select name="statut" id="statut" required class="champ-agent min-w-0 flex-1">
-                                <?php foreach (STATUTS_AGENT as $cle => [$libelle]): ?>
+                                <?php foreach (STATUTS_AGENT as $cle => [$libelle]):
+                                    if ($cle === 'cloturee' && !$peutCloturer) continue; // clôture : responsable ou direction ?>
                                     <option value="<?= $cle ?>" <?= $demande['statut'] === $cle ? 'selected' : '' ?>><?= eAgent($libelle) ?></option>
                                 <?php endforeach; ?>
                             </select>
                             <button type="submit" id="btn-update-statut" class="bouton-agent">Mettre à jour</button>
                         </div>
+                        <?php if (!$peutCloturer): ?>
+                            <p class="mt-1.5 text-xs text-encre-500">Une fois la demande « Résolue », votre responsable la clôture.</p>
+                        <?php endif; ?>
                     </form>
+                <?php elseif ($peutTraiter): ?>
+                    <p class="mt-3 flex items-start gap-2 text-xs text-encre-500"><?= icone('cadenas', 'mt-0.5 shrink-0') ?> Demande clôturée : seul le responsable du service (ou la direction) peut la rouvrir.</p>
                 <?php else: ?>
                     <p class="mt-3 flex items-start gap-2 text-xs text-encre-500"><?= icone('cadenas', 'mt-0.5 shrink-0') ?> Le statut est changé par l’agent qui traite la demande ou par son responsable.</p>
                 <?php endif; ?>
