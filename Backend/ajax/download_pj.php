@@ -11,13 +11,16 @@ if ($id <= 0) {
     die("Fichier invalide");
 }
 
-$stmt = $pdo->prepare("SELECT nom_fichier, chemin, type FROM fichiers_demandes WHERE id = ?");
+$stmt = $pdo->prepare("SELECT nom_fichier, chemin, type, demande_id FROM fichiers_demandes WHERE id = ?");
 $stmt->execute([$id]);
 $f = $stmt->fetch(PDO::FETCH_ASSOC);
 
 if (!$f) {
     die("Fichier introuvable.");
 }
+// Document d'une demande hors de son périmètre : refusé
+require_once __DIR__ . '/../Fonctions/acces_demandes.php';
+exigerDroitDemande($pdo, (int) $f['demande_id'], 'peutVoirDemande');
 
 $path = __DIR__ . "/../uploads/demandes/" . $f['chemin'];
 

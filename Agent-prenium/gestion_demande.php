@@ -11,6 +11,7 @@ $agent_id = exiger_agent();
 
 require_once __DIR__ . '/../Backend/Config/db.php';
 require_once __DIR__ . '/../Backend/Fonctions/icones.php';
+require_once __DIR__ . '/../Backend/Fonctions/acces_demandes.php'; // droits selon le profil
 
 $erreur = null;
 $success = null;
@@ -89,7 +90,8 @@ if (!$erreur) {
         $sql->execute([$demande_id]);
         $demande = $sql->fetch(PDO::FETCH_ASSOC);
 
-        if (!$demande) {
+        // Inconnue OU hors du périmètre du profil : même réponse (on ne révèle pas son existence)
+        if (!$demande || !peutVoirDemande($demande)) {
             $erreur = "La demande est introuvable.";
         }
 
@@ -123,17 +125,33 @@ $nb_pj_citoyen = $pjQuery->fetchColumn();
 
 
 /* ---------------------------------------------------------
-   6) Récupération des agents du même service
+   6) Droits sur CETTE demande (acces_demandes.php) et agents
+      à qui l'attribuer : comptes actifs qui traitent des demandes,
+      du service de la demande (tous les services pour la direction)
 --------------------------------------------------------- */
-if (!$erreur) {
-    $agentsService = $pdo->prepare("
-        SELECT id, prenom, nom 
-        FROM agents 
-        WHERE service_id = ?
-    ");
-    $agentsService->execute([$demande['service_id']]);
+$peutTraiter    = peutTraiterDemande($demande);
+$peutAttribuer  = peutAttribuerDemande($demande);
+$peutPrendre    = !$peutAttribuer && peutPrendreEnCharge($demande);
+$peutReorienter = peutReorienterDemande($demande);
+
+$listeAgents = [];
+if ($peutAttribuer) {
+    $sqlAgents = "SELECT a.id, a.prenom, a.nom, s.nom_service
+                  FROM agents a LEFT JOIN services s ON s.id = a.service_id
+                  WHERE a.statut = 'actif'
+                    AND a.niveau_acces IN ('administrateur', 'direction', 'responsable', 'agent')";
+    $paramsAgents = [];
+    if (!peut('attribuer_toutes_demandes')) {
+        $sqlAgents .= " AND a.service_id = ?";
+        $paramsAgents[] = (int) $demande['service_id'];
+    }
+    $agentsService = $pdo->prepare($sqlAgents . " ORDER BY a.service_id = ? DESC, a.nom, a.prenom");
+    $agentsService->execute(array_merge($paramsAgents, [(int) $demande['service_id']]));
     $listeAgents = $agentsService->fetchAll(PDO::FETCH_ASSOC);
 }
+$servicesReorientation = $peutReorienter
+    ? $pdo->query("SELECT id, nom_service FROM services ORDER BY nom_service")->fetchAll(PDO::FETCH_ASSOC)
+    : [];
 
 /* ---------------------------------------------------------
    7-8) Notes internes et historique : TOUT est chargé ici.
@@ -291,7 +309,9 @@ $assigne    = $demande['agent_id'] ? trim(($demande['agent_prenom'] ?? '') . ' '
                         <!-- Règle de la mairie : seul l'agent assigné écrit au citoyen -->
                         <p class="flex items-start gap-2 rounded-xl bg-amber-50 p-3 text-sm text-amber-900 ring-1 ring-amber-600/20">
                             <?= icone('cadenas', 'mt-0.5 shrink-0') ?>
-                            <span>Seul l’agent assigné à cette demande peut écrire au citoyen. Assignez-vous la demande (colonne de droite) pour lui envoyer un message ou un document.</span>
+                            <span>Seul l’agent assigné à cette demande peut écrire au citoyen.<?= ($peutAttribuer || $peutPrendre)
+                                ? ' Prenez la demande en charge (colonne de droite) pour lui envoyer un message ou un document.'
+                                : ' Son responsable de service l’attribuera.' ?></span>
                         </p>
                     <?php else: ?>
                         <div class="rounded-2xl border border-encre-200 bg-white transition focus-within:border-marque-500 focus-within:ring-4 focus-within:ring-marque-500/15">
@@ -345,6 +365,7 @@ $assigne    = $demande['agent_id'] ? trim(($demande['agent_prenom'] ?? '') . ' '
                     </div>
                 </div>
 
+                <?php if ($peutTraiter): ?>
                 <!-- Ajout d'un document INTERNE (AJAX, upload_pj.php) -->
                 <form enctype="multipart/form-data" class="form-upload mt-4 flex flex-col gap-2 rounded-xl border border-dashed border-encre-300 bg-encre-50 p-3 sm:flex-row sm:items-center" data-demande-id="<?= (int) $demande['id'] ?>">
                     <label for="fichier" class="flex items-center gap-1.5 text-sm font-medium text-encre-700"><?= icone('cadenas') ?> Document interne :</label>
@@ -352,6 +373,7 @@ $assigne    = $demande['agent_id'] ? trim(($demande['agent_prenom'] ?? '') . ' '
                            class="min-w-0 flex-1 text-sm text-encre-600 file:mr-3 file:cursor-pointer file:rounded-lg file:border-0 file:bg-white file:px-3 file:py-1.5 file:text-sm file:font-semibold file:text-encre-700 file:ring-1 file:ring-encre-200">
                     <button type="submit" class="cursor-pointer rounded-xl bg-encre-900 px-4 py-2 text-sm font-semibold text-white hover:bg-encre-800">Ajouter au dossier</button>
                 </form>
+                <?php endif; ?>
                 <p class="mt-2 text-xs text-encre-500">
                     Un document interne n’est jamais visible par le citoyen. Pour lui envoyer un document (attestation…), passez par la conversation.
                 </p>
@@ -365,17 +387,21 @@ $assigne    = $demande['agent_id'] ? trim(($demande['agent_prenom'] ?? '') . ' '
             <section class="carte-agent" aria-labelledby="titre-traitement">
                 <h2 id="titre-traitement" class="titre-carte"><?= icone('valide') ?> Traitement</h2>
 
-                <form id="form-statut" class="mt-4" data-demande-id="<?= (int) $demande_id ?>">
-                    <label for="statut" class="etiquette-agent">Statut</label>
-                    <div class="mt-1 flex gap-2">
-                        <select name="statut" id="statut" required class="champ-agent min-w-0 flex-1">
-                            <?php foreach (STATUTS_AGENT as $cle => [$libelle]): ?>
-                                <option value="<?= $cle ?>" <?= $demande['statut'] === $cle ? 'selected' : '' ?>><?= eAgent($libelle) ?></option>
-                            <?php endforeach; ?>
-                        </select>
-                        <button type="submit" id="btn-update-statut" class="bouton-agent">Mettre à jour</button>
-                    </div>
-                </form>
+                <?php if ($peutTraiter): ?>
+                    <form id="form-statut" class="mt-4" data-demande-id="<?= (int) $demande_id ?>">
+                        <label for="statut" class="etiquette-agent">Statut</label>
+                        <div class="mt-1 flex gap-2">
+                            <select name="statut" id="statut" required class="champ-agent min-w-0 flex-1">
+                                <?php foreach (STATUTS_AGENT as $cle => [$libelle]): ?>
+                                    <option value="<?= $cle ?>" <?= $demande['statut'] === $cle ? 'selected' : '' ?>><?= eAgent($libelle) ?></option>
+                                <?php endforeach; ?>
+                            </select>
+                            <button type="submit" id="btn-update-statut" class="bouton-agent">Mettre à jour</button>
+                        </div>
+                    </form>
+                <?php else: ?>
+                    <p class="mt-3 flex items-start gap-2 text-xs text-encre-500"><?= icone('cadenas', 'mt-0.5 shrink-0') ?> Le statut est changé par l’agent qui traite la demande ou par son responsable.</p>
+                <?php endif; ?>
 
                 <div class="mt-5 border-t border-encre-100 pt-4">
                     <p class="etiquette-agent">Agent assigné</p>
@@ -383,19 +409,49 @@ $assigne    = $demande['agent_id'] ? trim(($demande['agent_prenom'] ?? '') . ' '
                         <?= icone('utilisateur', 'text-encre-400') ?>
                         <span id="agent-actuel"><?= $assigne !== '' ? eAgent($assigne) : '<em class="font-normal text-encre-400">Aucun agent assigné</em>' ?></span>
                     </p>
-                    <form id="form-assignation" class="mt-3" data-demande-id="<?= (int) $demande_id ?>" data-moi="<?= (int) $agent_id ?>">
-                        <label for="agent_id" class="sr-only">Assigner à</label>
-                        <div class="flex gap-2">
-                            <select name="agent_id" id="agent_id" required class="champ-agent min-w-0 flex-1">
-                                <option value="">Choisir un agent…</option>
-                                <?php foreach ($listeAgents as $ag): ?>
-                                    <option value="<?= (int) $ag['id'] ?>"><?= (int) $ag['id'] === (int) $agent_id ? 'Moi (' . eAgent($ag['prenom'] . ' ' . $ag['nom']) . ')' : eAgent($ag['prenom'] . ' ' . $ag['nom']) ?></option>
+                    <?php if ($peutAttribuer): ?>
+                        <!-- Attribuer : direction (tous les agents) ou responsable (agents de son service) -->
+                        <form id="form-assignation" class="mt-3" data-demande-id="<?= (int) $demande_id ?>" data-moi="<?= (int) $agent_id ?>">
+                            <label for="agent_id" class="sr-only">Assigner à</label>
+                            <div class="flex gap-2">
+                                <select name="agent_id" id="agent_id" required class="champ-agent min-w-0 flex-1">
+                                    <option value="">Choisir un agent…</option>
+                                    <?php foreach ($listeAgents as $ag):
+                                        $nomAg = $ag['prenom'] . ' ' . $ag['nom']
+                                            . ((int) $ag['id'] !== (int) $agent_id && peut('attribuer_toutes_demandes') ? ' · ' . ($ag['nom_service'] ?? '') : ''); ?>
+                                        <option value="<?= (int) $ag['id'] ?>"><?= (int) $ag['id'] === (int) $agent_id ? 'Moi (' . eAgent($ag['prenom'] . ' ' . $ag['nom']) . ')' : eAgent($nomAg) ?></option>
+                                    <?php endforeach; ?>
+                                </select>
+                                <button type="submit" name="assigner_agent" class="bouton-agent">Assigner</button>
+                            </div>
+                        </form>
+                    <?php elseif ($peutPrendre): ?>
+                        <!-- Agent : il prend lui-même une demande libre de son service -->
+                        <form id="form-assignation" class="mt-3" data-demande-id="<?= (int) $demande_id ?>" data-moi="<?= (int) $agent_id ?>">
+                            <input type="hidden" name="agent_id" value="<?= (int) $agent_id ?>">
+                            <button type="submit" name="assigner_agent" class="bouton-agent w-full"><?= icone('utilisateur') ?> Prendre en charge</button>
+                        </form>
+                    <?php endif; ?>
+                </div>
+
+                <?php if ($peutReorienter): ?>
+                    <!-- Réorienter vers un autre service (accueil, responsable, direction) -->
+                    <form method="POST" action="../Backend/ajax/Reorienter_demande.php" class="mt-5 border-t border-encre-100 pt-4">
+                        <input type="hidden" name="csrf_token" value="<?= eAgent(jeton_csrf()) ?>">
+                        <input type="hidden" name="demande_id" value="<?= (int) $demande_id ?>">
+                        <label for="service_reorientation" class="etiquette-agent">Réorienter vers un service</label>
+                        <div class="mt-1 flex gap-2">
+                            <select name="service_id" id="service_reorientation" required class="champ-agent min-w-0 flex-1">
+                                <option value="">Choisir un service…</option>
+                                <?php foreach ($servicesReorientation as $s): if ((int) $s['id'] === (int) $demande['service_id']) continue; ?>
+                                    <option value="<?= (int) $s['id'] ?>"><?= eAgent($s['nom_service']) ?></option>
                                 <?php endforeach; ?>
                             </select>
-                            <button type="submit" name="assigner_agent" class="bouton-agent">Assigner</button>
+                            <button type="submit" class="cursor-pointer rounded-xl bg-encre-900 px-4 py-2 text-sm font-semibold text-white hover:bg-encre-800">Transmettre</button>
                         </div>
+                        <p class="mt-1 text-xs text-encre-500">La demande quitte l’agent assigné : le nouveau service la répartira.</p>
                     </form>
-                </div>
+                <?php endif; ?>
             </section>
 
             <!-- Citoyen -->

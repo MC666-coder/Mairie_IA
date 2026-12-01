@@ -6,7 +6,7 @@
    Enregistrement : traitement_evenement.php (POST + jeton CSRF).
    ========================================================= */
 require_once __DIR__ . '/../Backend/Config/session_init.php';
-require_once __DIR__ . '/../Backend/Middleware/auth.php';
+require_once __DIR__ . '/../Backend/Middleware/permissions.php';
 require_once __DIR__ . '/../Backend/Fonctions/gabarit_agent.php';
 require_once __DIR__ . '/../Backend/Fonctions/evenements_agent.php';
 require_once __DIR__ . '/../Backend/Config/app.php'; // NOM_COMMUNE (lien vers la carte)
@@ -14,11 +14,8 @@ require_once __DIR__ . '/../Backend/Config/app.php'; // NOM_COMMUNE (lien vers l
 header("X-Frame-Options: DENY");
 header("X-Content-Type-Options: nosniff");
 
-if (empty($_SESSION['agent_id'])) {
-    header("Location: connexion_agent.php?session=expiree");
-    exit;
-}
-$agent_id = (int) $_SESSION['agent_id'];
+$agent_id = exiger_agent();
+exiger_permission('proposer_evenement'); // agenda : pas pour le profil Accueil
 
 require_once __DIR__ . '/../Backend/Config/db.php';
 
@@ -118,7 +115,7 @@ $inactif = $modifiable ? '' : 'disabled';
 
     <?php if (!$modifiable): ?>
         <p class="mt-5 flex items-start gap-2 rounded-xl bg-amber-50 px-4 py-3 text-sm text-amber-900 ring-1 ring-amber-600/20">
-            <?= icone('cadenas', 'mt-0.5') ?> Cet événement est déjà validé ou appartient à un autre agent : seul un manager peut le modifier.
+            <?= icone('cadenas', 'mt-0.5') ?> Cet événement est déjà validé ou appartient à un autre agent : seul son responsable de service ou la direction peut le modifier.
         </p>
     <?php endif; ?>
 
@@ -281,7 +278,7 @@ $inactif = $modifiable ? '' : 'disabled';
                     <p class="mt-2 text-sm text-encre-600">
                         <?= $responsable
                             ? 'Enregistrez en brouillon, ou publiez directement : l’événement apparaîtra aussitôt dans l’agenda des citoyens.'
-                            : 'Enregistrez en brouillon, puis envoyez-le pour validation : un manager le publiera dans l’agenda.' ?>
+                            : 'Enregistrez en brouillon, puis envoyez-le pour validation : son responsable de service le publiera dans l’agenda.' ?>
                     </p>
                 <?php else: ?>
                     <p class="mt-2 text-sm text-encre-600">
@@ -298,7 +295,7 @@ $inactif = $modifiable ? '' : 'disabled';
                         <?php endif; ?>
                     </dl>
 
-                    <?php if ($responsable): ?>
+                    <?php if (peutPublierEvenement($evenement)): ?>
                         <form method="POST" action="traitement_evenement.php" class="mt-4 grid gap-2">
                             <input type="hidden" name="csrf_token" value="<?= eAgent($jeton) ?>">
                             <input type="hidden" name="id" value="<?= (int) $evenement['id'] ?>">

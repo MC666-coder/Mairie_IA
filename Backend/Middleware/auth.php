@@ -6,10 +6,10 @@
 
      require_once __DIR__ . '/../Backend/Middleware/auth.php';
      exiger_agent();                          // agent connecté
-     exiger_niveau(['manager', 'admin']);     // + niveau d'accès
+     exiger_permission('gerer_agents');      // + droit (voir permissions.php)
    ========================================================= */
 
-const NIVEAUX_ACCES = ['agent', 'manager', 'admin'];
+// Profils et droits des agents : voir permissions.php
 
 /**
  * Indique si la requête attend du JSON (appel AJAX) plutôt qu'une page.
@@ -48,7 +48,41 @@ function exiger_agent(): int
         refuser_acces(401, 'Session expirée, veuillez vous reconnecter.',
             chemin_app('Agent-prenium/connexion_agent.php?session=expiree'));
     }
+    rafraichir_droits_agent();
     return (int) $_SESSION['agent_id'];
+}
+
+/**
+ * Relit le profil, le service et l'état du compte dans la base (une fois par
+ * requête) : un changement de profil ou une désactivation par l'administrateur
+ * s'applique tout de suite, sans attendre que l'agent se reconnecte.
+ */
+function rafraichir_droits_agent(): void
+{
+    static $fait = false;
+    if ($fait) {
+        return;
+    }
+    $fait = true;
+
+    global $pdo;
+    require_once __DIR__ . '/../Config/db.php'; // $pdo global (déclaré ci-dessus)
+
+    $stmt = $pdo->prepare("SELECT niveau_acces, service_id, role, statut FROM agents WHERE id = ?");
+    $stmt->execute([(int) $_SESSION['agent_id']]);
+    $compte = $stmt->fetch(PDO::FETCH_ASSOC);
+
+    if (!$compte || $compte['statut'] !== 'actif') {
+        // Compte supprimé ou désactivé : la session est fermée immédiatement
+        session_unset();
+        session_destroy();
+        require_once __DIR__ . '/../Config/app.php';
+        refuser_acces(401, 'Votre compte est désactivé. Contactez l’administrateur.',
+            chemin_app('Agent-prenium/connexion_agent.php'));
+    }
+    $_SESSION['niveau_acces'] = $compte['niveau_acces'];
+    $_SESSION['service_id']   = $compte['service_id'];
+    $_SESSION['agent_role']   = $compte['role'];
 }
 
 /**
@@ -79,18 +113,4 @@ function verifier_csrf(): void
     }
 }
 
-/**
- * Exige un agent connecté ayant l'un des niveaux d'accès donnés.
- *
- * @param string[] $niveaux ex. ['manager', 'admin']
- */
-function exiger_niveau(array $niveaux): string
-{
-    exiger_agent();
-
-    $niveau = $_SESSION['niveau_acces'] ?? '';
-    if (!in_array($niveau, $niveaux, true)) {
-        refuser_acces(403, 'Accès refusé : droits insuffisants.');
-    }
-    return $niveau;
-}
+// Les droits par profil (exiger_permission, peut…) sont dans permissions.php

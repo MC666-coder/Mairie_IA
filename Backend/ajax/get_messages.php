@@ -20,6 +20,8 @@ if (!isset($_GET['demande_id']) || !is_numeric($_GET['demande_id'])) {
 }
 
 $demande_id = intval($_GET['demande_id']);
+require_once __DIR__ . '/../Fonctions/acces_demandes.php';
+exigerDroitDemande($pdo, $demande_id, 'peutVoirDemande');
 
 try {
 

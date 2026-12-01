@@ -25,6 +25,9 @@ if ($demande_id <= 0) {
     refuser("ID de demande invalide.");
 }
 
+require_once __DIR__ . '/../Fonctions/acces_demandes.php';
+exigerDroitDemande($pdo, $demande_id, 'peutVoirDemande'); // demande hors de son périmètre : 404
+
 // Règle de la mairie : seul l'agent ASSIGNÉ à la demande écrit au citoyen
 $stmt = $pdo->prepare("SELECT agent_id, statut FROM demandes WHERE id = ?");
 $stmt->execute([$demande_id]);

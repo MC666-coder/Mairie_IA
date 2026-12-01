@@ -13,16 +13,18 @@
    ========================================================= */
 
 require_once __DIR__ . '/icones.php';
+require_once __DIR__ . '/../Middleware/permissions.php'; // peut(), libelleProfil()
 
-/** Liens de la barre latérale : clé => [adresse, texte, icône, réservé manager/admin]. */
+/**
+ * Liens de la barre latérale : clé => [adresse, texte, icône, permissions (une suffit ; [] = tous)].
+ * Le menu n'est qu'un confort : chaque page vérifie elle-même les droits.
+ */
 const MENU_AGENT = [
-    'tableau'   => ['dashboard_agent.php',   'Tableau de bord',       'tableau',         false],
-    'demandes'  => ['gestion_demandes.php',  'Gestion des demandes',  'boite-reception', false],
-    'evenements'=> ['gestion_evenements.php','Agenda municipal',      'calendrier',      false],
-    'agents'    => ['inscription_agent.php', 'Créer un agent',        'inscription',     true],
+    'tableau'    => ['dashboard_agent.php',    'Tableau de bord',      'tableau',         []],
+    'demandes'   => ['gestion_demandes.php',   'Gestion des demandes', 'boite-reception', ['voir_toutes_demandes', 'voir_demandes_service', 'voir_demandes_a_orienter']],
+    'evenements' => ['gestion_evenements.php', 'Agenda municipal',     'calendrier',      ['proposer_evenement']],
+    'agents'     => ['gestion_agents.php',     'Agents et droits',     'groupe',          ['gerer_agents']],
 ];
-
-const NIVEAUX_AGENT = ['agent' => 'Agent', 'manager' => 'Manager', 'admin' => 'Administrateur'];
 
 /** Feuille de style du portail agent (version = date du fichier, pour éviter l'ancien cache). */
 function feuillesAgent(): string
@@ -99,12 +101,10 @@ function initialesProfilAgent(array $agent): string
  */
 function debutPageAgent(string $actif, array $agent): string
 {
-    $estResponsable = in_array($_SESSION['niveau_acces'] ?? '', ['manager', 'admin'], true);
-
     $liens = '';
-    foreach (MENU_AGENT as $cle => [$url, $texte, $icone, $reserve]) {
-        if ($reserve && !$estResponsable) {
-            continue; // visible seulement par les managers et admins (contrôle aussi fait côté serveur)
+    foreach (MENU_AGENT as $cle => [$url, $texte, $icone, $permissions]) {
+        if ($permissions && !peutUnDe($permissions)) {
+            continue; // lien caché si le profil n'y a pas droit (contrôle aussi fait par la page)
         }
         $courant = $cle === $actif;
         $liens .= '<a href="' . $url . '"' . ($courant ? ' aria-current="page"' : '')
@@ -116,7 +116,8 @@ function debutPageAgent(string $actif, array $agent): string
     }
 
     $service = (string) ($agent['Nom_service'] ?? $agent['nom_service'] ?? '');
-    $niveau  = NIVEAUX_AGENT[(string) ($agent['niveau_acces'] ?? '')] ?? 'Agent';
+    // Sous le nom : la fonction réelle (« Secrétaire de mairie »), sinon le profil
+    $niveau  = trim((string) ($agent['role'] ?? '')) ?: libelleProfil($agent['niveau_acces'] ?? '');
     $nom     = trim(($agent['prenom_agent'] ?? '') . ' ' . ($agent['nom_agent'] ?? ''));
 
     // Fonctions appelables dans le bloc de texte ci-dessous : {$icone('menu')}, {$e($texte)}

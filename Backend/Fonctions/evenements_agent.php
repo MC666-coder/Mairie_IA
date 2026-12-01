@@ -8,18 +8,21 @@
        Agent-prenium/evenement_agent.php      (formulaire)
        Agent-prenium/traitement_evenement.php (enregistrement, POST)
 
-   Qui peut faire quoi :
-     - tout agent connecté crée un événement (brouillon ou « à valider »)
+   Qui peut faire quoi (permissions.php) :
+     - proposer_evenement : crée un événement (brouillon ou « à valider »)
        et modifie ceux qu'il a créés ou dont il est responsable, tant
        qu'ils ne sont pas encore validés ni publiés ;
-     - un manager ou un admin modifie tous les événements, les publie,
-       les dépublie ou les refuse.
+     - publier_evenements_service (responsable) : modifie, publie, dépublie
+       ou refuse les événements de SON service ;
+     - publier_tous_evenements / modifier_tous_evenements (administrateur,
+       direction, communication) : tous les événements.
 
    La règle de visibilité PUBLIQUE (publié ET visible des citoyens) reste
    dans evenements_publics.php : publier = remplir ces deux conditions.
    ========================================================= */
 
 require_once __DIR__ . '/publics_evenement.php'; // PUBLICS_EVENEMENT, texteAges()
+require_once __DIR__ . '/../Middleware/permissions.php'; // peut(), serviceAgent()
 
 /** Statuts : libellé et couleurs de la pastille. */
 const STATUTS_EVENEMENT = [
@@ -39,17 +42,33 @@ const LIMITES_EVENEMENT = [
     'version_courte' => 300, 'version_longue' => 20000,
 ];
 
-/** Le niveau d'accès de la session permet-il de publier ? */
+/** Le profil permet-il de publier des événements (au moins ceux de son service) ? */
 function peutPublierEvenements(): bool
 {
-    return in_array($_SESSION['niveau_acces'] ?? '', ['manager', 'admin'], true);
+    return peutUnDe(['publier_tous_evenements', 'publier_evenements_service']);
+}
+
+/** Peut publier un événement de ce service ? */
+function peutPublierDansService(int $serviceId): bool
+{
+    return peut('publier_tous_evenements')
+        || (peut('publier_evenements_service') && $serviceId > 0 && $serviceId === serviceAgent());
+}
+
+/** Peut publier, dépublier ou refuser CET événement ? */
+function peutPublierEvenement(array $evenement): bool
+{
+    return peutPublierDansService((int) ($evenement['service_id'] ?? 0));
 }
 
 /** L'agent connecté peut-il modifier cet événement ? */
 function peutModifierEvenement(array $evenement, int $agentId): bool
 {
-    if (peutPublierEvenements()) {
+    if (peut('modifier_tous_evenements') || peutPublierEvenement($evenement)) {
         return true;
+    }
+    if (!peut('proposer_evenement')) {
+        return false;
     }
     $sonEvenement = (int) $evenement['agent_createur_id'] === $agentId
         || (int) ($evenement['agent_responsable_id'] ?? 0) === $agentId;
@@ -238,7 +257,7 @@ function changerStatutEvenement(PDO $pdo, int $id, string $statut): void
 }
 
 /**
- * Publication par un manager / admin :
+ * Publication (droit vérifié par peutPublierEvenement) :
  *   publier    → statut « publie » + visible des citoyens (apparaît dans l'agenda)
  *   depublier  → statut « valide » + invisible (retiré de l'agenda, peut être republié)
  *   refuser    → statut « refuse » + invisible

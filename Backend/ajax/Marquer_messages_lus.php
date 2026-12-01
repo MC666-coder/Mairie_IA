@@ -21,6 +21,9 @@ if ($demande_id <= 0) {
     exit;
 }
 
+require_once __DIR__ . '/../Fonctions/acces_demandes.php';
+exigerDroitDemande($pdo, $demande_id, 'peutVoirDemande');
+
 try {
 
     // Marquer les messages citoyens comme lus

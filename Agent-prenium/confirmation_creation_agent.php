@@ -12,8 +12,9 @@ header("X-Content-Type-Options: nosniff");
 header("X-XSS-Protection: 1; mode=block");
 header("Referrer-Policy: strict-origin-when-cross-origin");
 
-// Page du portail : réservée aux managers et admins (comme la création d'agent)
-exiger_niveau(['manager', 'admin']);
+// Page du portail : réservée à l'administrateur (comme la création d'agent)
+require_once __DIR__ . '/../Backend/Middleware/permissions.php';
+exiger_permission('gerer_agents');
 
 $stmt = $pdo->prepare("
     SELECT a.nom AS nom_agent, a.prenom AS prenom_agent, a.role, a.niveau_acces, s.nom_service AS Nom_service
@@ -49,7 +50,7 @@ $agent = $stmt->fetch(PDO::FETCH_ASSOC) ?: [];
             Le lien est valable 24 heures.
         </p>
         <div class="mt-8 flex flex-col justify-center gap-3 sm:flex-row">
-            <a href="dashboard_agent.php" class="bouton-agent px-5 py-3"><?= icone('tableau') ?> Tableau de bord</a>
+            <a href="gestion_agents.php" class="bouton-agent px-5 py-3"><?= icone('groupe') ?> Agents et droits</a>
             <a href="inscription_agent.php" class="inline-flex items-center justify-center gap-2 rounded-xl px-5 py-3 text-sm font-semibold text-encre-700 ring-1 ring-encre-200 hover:bg-encre-50"><?= icone('inscription') ?> Créer un autre agent</a>
         </div>
     </div>

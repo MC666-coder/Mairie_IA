@@ -20,12 +20,8 @@ header("Content-Security-Policy: frame-ancestors 'none';");
 /* ---------------------------------------------------------
    1) Vérification de la session agent
 --------------------------------------------------------- */
-if (!isset($_SESSION['agent_id'])) {
-    header("Location: connexion_agent.php?session=expiree"); // session absente ou expirée : message sur la page de connexion
-    exit;
-}
-
-$agent_id = $_SESSION['agent_id'];
+require_once __DIR__ . '/../Backend/Fonctions/acces_demandes.php'; // périmètre selon le profil
+$agent_id = exiger_agent(); // session + profil relu dans la base
 
 /* ---------------------------------------------------------
    2) Récupération des infos agent
@@ -54,13 +50,25 @@ if (!$agent) {
 /* ---------------------------------------------------------
    3) Récupération des statistiques
 --------------------------------------------------------- */
-$statQuery = $pdo->query("
-    SELECT 
-    COALESCE(SUM(CASE WHEN statut = 'nouvelle' THEN 1 ELSE 0 END), 0) AS nouvelle_demandes,
-    COALESCE(SUM(CASE WHEN statut = 'analyse_ia' THEN 1 ELSE 0 END), 0) AS analyse_ia,
-    COALESCE(SUM(CASE WHEN statut = 'en_cours' THEN 1 ELSE 0 END), 0) AS en_cours,
-    COALESCE(SUM(CASE WHEN statut = 'resolue' THEN 1 ELSE 0 END), 0) AS resolue
-FROM demandes");
+// Chiffres et dernières demandes : seulement celles que le profil peut voir
+$voitDemandes = peutUnDe(['voir_toutes_demandes', 'voir_demandes_service', 'voir_demandes_a_orienter']);
+[$conditionVisibles, $paramsVisibles] = conditionDemandesVisibles();
+$sousTitre = match (true) {
+    peut('voir_toutes_demandes')     => 'Voici l’activité des demandes citoyennes de toute la mairie.',
+    peut('voir_demandes_service')    => 'Voici l’activité des demandes de votre service.',
+    peut('voir_demandes_a_orienter') => 'Voici les nouvelles demandes à orienter vers les services.',
+    default                          => 'Bienvenue dans votre espace.',
+};
+
+$statQuery = $pdo->prepare("
+    SELECT
+    COALESCE(SUM(CASE WHEN d.statut = 'nouvelle' THEN 1 ELSE 0 END), 0) AS nouvelle_demandes,
+    COALESCE(SUM(CASE WHEN d.statut = 'analyse_ia' THEN 1 ELSE 0 END), 0) AS analyse_ia,
+    COALESCE(SUM(CASE WHEN d.statut = 'en_cours' THEN 1 ELSE 0 END), 0) AS en_cours,
+    COALESCE(SUM(CASE WHEN d.statut = 'resolue' THEN 1 ELSE 0 END), 0) AS resolue
+FROM demandes d
+WHERE $conditionVisibles");
+$statQuery->execute($paramsVisibles);
 $stats = $statQuery->fetch(PDO::FETCH_ASSOC);
 
 /* ---------------------------------------------------------
@@ -93,11 +101,12 @@ $lastRequests = $pdo->prepare("
     LEFT JOIN services s ON d.service_id = s.id
     LEFT JOIN citoyens c ON d.citoyen_id = c.id
 
+    WHERE $conditionVisibles
     ORDER BY d.created_at DESC
     LIMIT 10;
 
 ");
-$lastRequests->execute();
+$lastRequests->execute($paramsVisibles);
 $demandes = $lastRequests->fetchAll(PDO::FETCH_ASSOC);
 
 /* Cartes de chiffres : un clic ouvre « Gestion des demandes » avec le filtre de statut déjà réglé */
@@ -140,10 +149,11 @@ $nbNouvelles = (int) $stats['nouvelle_demandes'];
             <h1 class="mt-1 text-2xl font-extrabold tracking-tight text-encre-900 sm:text-3xl">
                 Bonjour, <?= eAgent($agent['prenom_agent']) ?>
             </h1>
-            <p class="mt-1 text-sm text-encre-500">Voici l’activité des demandes citoyennes.</p>
+            <p class="mt-1 text-sm text-encre-500"><?= eAgent($sousTitre) ?></p>
         </div>
         <!-- Raccourci vers les demandes que personne n'a encore prises en charge -->
-        <?php if ($nbNouvelles > 0): ?>
+        <?php if (!$voitDemandes): ?>
+        <?php elseif ($nbNouvelles > 0): ?>
             <a href="gestion_demandes.php?statut=nouvelle"
                class="inline-flex items-center justify-center gap-2 rounded-xl bg-marque-600 px-4 py-2.5 text-sm font-semibold text-white shadow-sm shadow-marque-900/20 transition hover:bg-marque-700">
                 <?= icone('boite-reception') ?> Traiter les nouvelles demandes
@@ -156,7 +166,8 @@ $nbNouvelles = (int) $stats['nouvelle_demandes'];
         <?php endif; ?>
     </div>
 
-    <!-- STATISTIQUES -->
+    <?php if ($voitDemandes): ?>
+    <!-- STATISTIQUES (limitées au périmètre du profil) -->
     <section class="mt-8 grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-4" aria-label="Statistiques des demandes">
         <?php foreach ($cartesStats as [$libelle, $nombre, $icone, $couleurs, $statut]): ?>
             <a href="gestion_demandes.php?statut=<?= $statut ?>"
@@ -224,6 +235,16 @@ $nbNouvelles = (int) $stats['nouvelle_demandes'];
             </ul>
         <?php endif; ?>
     </section>
+    <?php else: ?>
+        <!-- Profil sans accès aux demandes (Communication) -->
+        <section class="carte-agent mt-8 flex flex-col items-start gap-3 sm:flex-row sm:items-center sm:justify-between">
+            <div>
+                <h2 class="titre-carte"><?= icone('calendrier') ?> Agenda de la commune</h2>
+                <p class="mt-1 text-sm text-encre-500">Créez et publiez les événements visibles par les citoyens.</p>
+            </div>
+            <a href="gestion_evenements.php" class="bouton-agent"><?= icone('fleche-droite') ?> Gérer l’agenda</a>
+        </section>
+    <?php endif; ?>
 </main>
 
 <?= finPageAgent() ?>

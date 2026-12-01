@@ -11,8 +11,9 @@ require_once __DIR__ . '/../Backend/Middleware/auth.php';
 require_once __DIR__ . '/../Backend/Fonctions/gabarit_agent.php'; // barre latérale, agent.css
 require_once __DIR__ . '/../Backend/Config/db.php';
 
-// Seul un manager ou un admin connecté peut créer un compte agent
-$niveau_createur = exiger_niveau(['manager', 'admin']);
+// Seul l'administrateur peut créer un compte agent
+require_once __DIR__ . '/../Backend/Middleware/permissions.php';
+exiger_permission('gerer_agents');
 
 // Génération du token CSRF
 if (empty($_SESSION['csrf_token'])) {
@@ -33,21 +34,14 @@ $services = [];
 foreach ($pdo->query("SELECT id, nom_service FROM services ORDER BY nom_service") as $service) {
     $services[(int) $service['id']] = $service['nom_service'];
 }
-$roles = ['agent' => 'Agent', 'responsable' => 'Responsable'];
-
-// Niveau d'accès : ce que la personne pourra faire (Admin seulement si le créateur est admin)
-$niveaux = [
-    'agent'   => ['Agent',   'Traite les demandes de son service et échange avec les citoyens.', 'utilisateur'],
-    'manager' => ['Manager', 'Comme un agent, et peut aussi créer des comptes agents.',          'groupe'],
-];
-if ($niveau_createur === 'admin') {
-    $niveaux['admin'] = ['Administrateur', 'Tous les droits, y compris créer d’autres administrateurs.', 'bouclier'];
-}
+// Fonction réelle (poste dans la mairie) et profil d'accès (droits) : permissions.php
+$roles   = FONCTIONS_AGENT;   // libellé => profil proposé
+$niveaux = PROFILS_AGENT;     // clé => [libellé, description, icône]
 
 /* Erreur renvoyée par le traitement et saisie conservée (affichées une seule fois) */
 $erreur = (string) ($_SESSION['creation_agent_erreur'] ?? '');
 $saisie = array_merge(
-    ['nom_agent' => '', 'prenom_agent' => '', 'email_agent' => '', 'service_id' => '', 'role' => 'agent', 'niveau_acces' => 'agent'],
+    ['nom_agent' => '', 'prenom_agent' => '', 'email_agent' => '', 'service_id' => '', 'role' => '', 'niveau_acces' => 'agent'],
     array_map('strval', (array) ($_SESSION['creation_agent_saisie'] ?? []))
 );
 unset($_SESSION['creation_agent_erreur'], $_SESSION['creation_agent_saisie']);
@@ -79,8 +73,8 @@ if (!isset($niveaux[$saisie['niveau_acces']])) {
 
 <main class="mx-auto max-w-6xl px-4 py-6 sm:px-6 lg:px-10 lg:py-10">
 
-    <a href="dashboard_agent.php" class="inline-flex items-center gap-1.5 rounded-lg px-2 py-1 -ml-2 text-sm font-semibold text-encre-500 transition hover:bg-white hover:text-encre-900">
-        <?= icone('fleche-gauche') ?> Tableau de bord
+    <a href="gestion_agents.php" class="inline-flex items-center gap-1.5 rounded-lg px-2 py-1 -ml-2 text-sm font-semibold text-encre-500 transition hover:bg-white hover:text-encre-900">
+        <?= icone('fleche-gauche') ?> Agents et droits
     </a>
 
     <div class="mt-3">
@@ -141,22 +135,25 @@ if (!isset($niveaux[$saisie['niveau_acces']])) {
                         </select>
                     </div>
                     <div>
-                        <label for="role" class="text-sm font-semibold text-encre-800">Rôle</label>
-                        <select id="role" name="role" required class="champ-agent mt-1 w-full">
-                            <?php foreach ($roles as $cle => $libelle): ?>
-                                <option value="<?= $cle ?>" <?= $saisie['role'] === $cle ? 'selected' : '' ?>><?= $libelle ?></option>
+                        <label for="role" class="text-sm font-semibold text-encre-800">Fonction dans la mairie</label>
+                        <!-- data-profil : profil proposé quand on choisit la fonction (creer_agent.js) -->
+                        <select id="role" name="role" required class="champ-agent mt-1 w-full" aria-describedby="aide-fonction">
+                            <option value="">Choisir une fonction…</option>
+                            <?php foreach ($roles as $fonction => $profilPropose): ?>
+                                <option value="<?= eAgent($fonction) ?>" data-profil="<?= eAgent($profilPropose) ?>" <?= $saisie['role'] === $fonction ? 'selected' : '' ?>><?= eAgent($fonction) ?></option>
                             <?php endforeach; ?>
                         </select>
+                        <p id="aide-fonction" class="mt-1 text-xs text-encre-500">Propose le profil d’accès adapté, modifiable ci-dessous.</p>
                     </div>
                 </div>
             </section>
 
-            <!-- Niveau d'accès : cartes qui expliquent les droits -->
+            <!-- Profil d'accès : cartes qui expliquent les droits -->
             <fieldset class="m-0 min-w-0 border-0 border-t border-encre-100 p-0 pt-5">
-                <legend class="etiquette-agent float-left mb-3 w-full">Niveau d’accès</legend>
-                <div class="clear-left grid gap-2">
+                <legend class="etiquette-agent float-left mb-3 w-full">Profil d’accès (ce que l’agent pourra faire)</legend>
+                <div class="clear-left grid gap-2 sm:grid-cols-2">
                     <?php foreach ($niveaux as $cle => [$libelle, $description, $icone]): ?>
-                        <label class="flex cursor-pointer items-start gap-3 rounded-xl bg-encre-50 p-4 ring-1 ring-encre-900/10 transition hover:ring-marque-500/40 has-[:checked]:ring-2 has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-marque-500 <?= $cle === 'admin'
+                        <label class="flex cursor-pointer items-start gap-3 rounded-xl bg-encre-50 p-4 ring-1 ring-encre-900/10 transition hover:ring-marque-500/40 has-[:checked]:ring-2 has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-marque-500 <?= $cle === 'administrateur'
                                    ? 'has-[:checked]:bg-amber-50 has-[:checked]:ring-amber-500'
                                    : 'has-[:checked]:bg-marque-50 has-[:checked]:ring-marque-600' ?>">
                             <input type="radio" name="niveau_acces" value="<?= $cle ?>" class="sr-only" required
@@ -170,9 +167,7 @@ if (!isset($niveaux[$saisie['niveau_acces']])) {
                         </label>
                     <?php endforeach; ?>
                 </div>
-                <?php if (isset($niveaux['admin'])): ?>
-                    <p class="mt-2 flex items-start gap-1.5 text-xs text-amber-800"><?= icone('alerte', 'mt-0.5 shrink-0') ?> Réservez le niveau Administrateur aux personnes de confiance : il donne tous les droits.</p>
-                <?php endif; ?>
+                <p class="mt-2 flex items-start gap-1.5 text-xs text-amber-800"><?= icone('alerte', 'mt-0.5 shrink-0') ?> Réservez le profil Administrateur aux personnes de confiance : il donne tous les droits.</p>
             </fieldset>
         </div>
 
@@ -189,8 +184,8 @@ if (!isset($niveaux[$saisie['niveau_acces']])) {
                 </div>
                 <dl class="mt-5 grid gap-2 border-t border-white/10 pt-4 text-sm">
                     <div class="flex justify-between gap-3"><dt class="text-encre-400">Service</dt><dd id="apercu-service" class="text-right font-medium" data-vide="—">—</dd></div>
-                    <div class="flex justify-between gap-3"><dt class="text-encre-400">Rôle</dt><dd id="apercu-role" class="text-right font-medium" data-vide="—">—</dd></div>
-                    <div class="flex justify-between gap-3"><dt class="text-encre-400">Accès</dt><dd id="apercu-niveau" class="text-right font-medium" data-vide="—">—</dd></div>
+                    <div class="flex justify-between gap-3"><dt class="text-encre-400">Fonction</dt><dd id="apercu-role" class="text-right font-medium" data-vide="—">—</dd></div>
+                    <div class="flex justify-between gap-3"><dt class="text-encre-400">Profil</dt><dd id="apercu-niveau" class="text-right font-medium" data-vide="—">—</dd></div>
                 </dl>
             </div>
 
@@ -201,7 +196,7 @@ if (!isset($niveaux[$saisie['niveau_acces']])) {
             <button type="submit" class="bouton-agent w-full py-3">
                 <?= icone('inscription') ?> Créer l’agent
             </button>
-            <a href="dashboard_agent.php" class="text-center text-sm font-semibold text-encre-500 hover:text-encre-800">Annuler</a>
+            <a href="gestion_agents.php" class="text-center text-sm font-semibold text-encre-500 hover:text-encre-800">Annuler</a>
         </aside>
     </form>
 </main>

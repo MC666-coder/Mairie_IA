@@ -22,6 +22,8 @@ if (!isset($_GET['id']) || !is_numeric($_GET['id'])) {
 }
 
 $demande_id = intval($_GET['id']);
+require_once __DIR__ . '/../Fonctions/acces_demandes.php';
+exigerDroitDemande($pdo, $demande_id, 'peutVoirDemande'); // notes : seulement sur une demande de son périmètre
 $note = trim($_POST['note'] ?? '');
 
 if ($note === '') {

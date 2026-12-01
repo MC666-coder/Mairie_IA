@@ -14,10 +14,11 @@ header("Referrer-Policy: strict-origin-when-cross-origin");
 
 /* ---------------------------------------------------------
    1) Vérification des permissions (avant tout traitement)
-   - seul un manager ou un admin connecté peut créer un agent
+   - seul l'administrateur peut créer un agent (permission gerer_agents)
 --------------------------------------------------------- */
-$createur_id     = exiger_agent();
-$niveau_createur = exiger_niveau(['manager', 'admin']);
+require_once __DIR__ . '/../Backend/Middleware/permissions.php';
+$createur_id = exiger_agent();
+exiger_permission('gerer_agents');
 
 if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
     refuser_acces(405, "Méthode non autorisée.");
@@ -84,19 +85,12 @@ if (!filter_var($email, FILTER_VALIDATE_EMAIL)) {
     retourFormulaireAgent('L’adresse e-mail n’est pas valide. Exemple : prenom.nom@mairie.fr');
 }
 
-$roles_valides = ['agent', 'responsable'];
-if (!in_array($role, $roles_valides, true)) {
-    retourFormulaireAgent('Choisissez un rôle : agent ou responsable.');
+// Fonction réelle et profil : listes blanches de permissions.php
+if (!isset(FONCTIONS_AGENT[$role])) {
+    retourFormulaireAgent('Choisissez la fonction de l’agent dans la liste.');
 }
-
-$acces_valides = ['agent', 'manager', 'admin'];
-if (!in_array($niveau_acces, $acces_valides, true)) {
-    retourFormulaireAgent('Choisissez un niveau d’accès.');
-}
-
-// Un manager ne peut pas créer d'administrateur (anti-élévation de privilèges)
-if ($niveau_acces === 'admin' && $niveau_createur !== 'admin') {
-    refuser_acces(403, "Seul un administrateur peut créer un compte administrateur.");
+if (!isset(PROFILS_AGENT[$niveau_acces])) {
+    retourFormulaireAgent('Choisissez un profil d’accès.');
 }
 
 /* ---------------------------------------------------------
@@ -173,7 +167,7 @@ $subject = mb_encode_mimeheader("Activation de votre compte agent - $commune", '
 $message = "
 Bonjour $prenom $nom,
 
-Votre compte agent a été créé par votre responsable.
+Votre compte agent a été créé par l’administrateur de la mairie.
 
 Pour activer votre compte et définir votre mot de passe, cliquez sur le lien suivant :
 
@@ -195,7 +189,7 @@ if (!@mail($email, $subject, $message, $headers)) {
 /* ---------------------------------------------------------
    10) Log de sécurité
 --------------------------------------------------------- */
-journal_securite('creation_agents.log', "Agent créé : $email (niveau $niveau_acces) par agent ID " . (int) $createur_id);
+journal_securite('creation_agents.log', "Agent créé : $email (fonction $role, profil $niveau_acces) par agent ID " . (int) $createur_id);
 
 /* ---------------------------------------------------------
    11) Redirection

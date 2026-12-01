@@ -4,16 +4,17 @@
    ---------------------------------------------------------
    action = enregistrer  → création ou modification (formulaire evenement_agent.php)
             suite = brouillon | soumettre | publier | garder
-   action = publier | depublier | refuser → manager / admin uniquement
+   action = publier | depublier | refuser → selon le profil (son service pour un responsable)
    Toujours : agent connecté + jeton CSRF + requêtes préparées.
    ========================================================= */
 require_once __DIR__ . '/../Backend/Config/session_init.php';
-require_once __DIR__ . '/../Backend/Middleware/auth.php';
+require_once __DIR__ . '/../Backend/Middleware/permissions.php';
 require_once __DIR__ . '/../Backend/Config/app.php'; // journal_securite()
 
 header("X-Content-Type-Options: nosniff");
 
 $agent_id = exiger_agent();
+exiger_permission('proposer_evenement'); // l'accueil n'a pas accès à l'agenda
 if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
     refuser_acces(405, 'Méthode non autorisée.');
 }
@@ -42,12 +43,15 @@ if ($id > 0) {
 }
 
 /* ---------------------------------------------------------
-   1) Publication / dépublication / refus (manager ou admin)
+   1) Publication / dépublication / refus
+      (tous les événements, ou ceux de son service pour un responsable)
 --------------------------------------------------------- */
 if (in_array($action, ['publier', 'depublier', 'refuser'], true)) {
-    exiger_niveau(['manager', 'admin']);
     if (!$evenement) {
         retourEvenement('gestion_evenements.php', 'Cet événement est introuvable.', 'erreur');
+    }
+    if (!peutPublierEvenement($evenement)) {
+        refuser_acces(403, 'Accès refusé : vous ne pouvez pas publier les événements de ce service.');
     }
 
     publicationEvenement($pdo, $id, $action, $agent_id);
@@ -70,9 +74,8 @@ if ($action !== 'enregistrer') {
     refuser_acces(400, 'Action inconnue.');
 }
 
-$responsable = peutPublierEvenements();
 $suite = (string) ($_POST['suite'] ?? 'brouillon');
-$suitesPermises = $responsable ? ['brouillon', 'soumettre', 'publier', 'garder'] : ['brouillon', 'soumettre'];
+$suitesPermises = peutPublierEvenements() ? ['brouillon', 'soumettre', 'publier', 'garder'] : ['brouillon', 'soumettre'];
 if (!in_array($suite, $suitesPermises, true)) {
     refuser_acces(403, 'Accès refusé : droits insuffisants.');
 }
@@ -87,6 +90,14 @@ $pageFormulaire = 'evenement_agent.php' . ($id ? '?id=' . $id : '');
 if ($erreur !== '') {
     $_SESSION['evenement_saisie'] = $saisie; // le formulaire est re-rempli
     retourEvenement($pageFormulaire, $erreur, 'erreur');
+}
+
+// Publier, ou garder publié, un événement du service choisi : un responsable
+// ne publie que pour son service (il ne peut pas « déplacer » un événement publié ailleurs)
+$resteraPublie = $suite === 'publier' || ($suite === 'garder' && $evenement && $evenement['statut'] === 'publie');
+if ($resteraPublie && !peutPublierDansService($donnees['service_id'])) {
+    $_SESSION['evenement_saisie'] = $saisie;
+    retourEvenement($pageFormulaire, 'Vous ne pouvez publier que les événements de votre service.', 'erreur');
 }
 
 try {
@@ -106,7 +117,7 @@ try {
     } else {
         changerStatutEvenement($pdo, $id, $suite === 'soumettre' ? 'en_attente' : 'brouillon');
         $message = $suite === 'soumettre'
-            ? 'Événement envoyé pour validation : un manager peut maintenant le publier.'
+            ? 'Événement envoyé pour validation : votre responsable de service peut maintenant le publier.'
             : 'Brouillon enregistré.';
     }
 } catch (PDOException $e) {

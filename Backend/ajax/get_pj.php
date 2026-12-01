@@ -24,6 +24,8 @@ if ($demande_id <= 0) {
     echo json_encode($vide);
     exit;
 }
+require_once __DIR__ . '/../Fonctions/acces_demandes.php';
+exigerDroitDemande($pdo, $demande_id, 'peutVoirDemande');
 
 $stmt = $pdo->prepare("
     SELECT f.id, f.agent_id, f.nom_fichier, f.type, f.taille, f.date_upload, f.visible_citoyen, f.message_id,

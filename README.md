@@ -212,7 +212,29 @@ flowchart LR
 | Rôle | Email | Mot de passe |
 |---|---|---|
 | Citoyen | `demo.citoyen@exemple.fr` | `DemoCitoyen2026!` |
-| Agent | `demo.agent@exemple.fr` | `DemoAgent2026!` |
+| Agent — Administrateur (secrétaire de mairie) | `demo.agent@exemple.fr` | `DemoAgent2026!` |
+| Agent — Direction (DGS) | `demo.direction@exemple.fr` | `DemoAgent2026!` |
+| Agent — Responsable de service (Urbanisme) | `demo.responsable@exemple.fr` | `DemoAgent2026!` |
+| Agent — Agent (Urbanisme) | `demo.instructeur@exemple.fr` | `DemoAgent2026!` |
+| Agent — Accueil | `demo.accueil@exemple.fr` | `DemoAgent2026!` |
+| Agent — Communication | `demo.communication@exemple.fr` | `DemoAgent2026!` |
+
+Les comptes par profil sont créés par la migration `015_comptes_demo_profils.sql`.
+
+### Profils et droits des agents
+
+Chaque agent a une **fonction** (son vrai poste : « Secrétaire de mairie », « Agent d'accueil »…) et un **profil d'accès** qui décide de ce qu'il peut faire. Réglage pour une petite commune : l'administrateur peut tout faire.
+
+| Profil | Demandes des citoyens | Agenda | Comptes des agents |
+|---|---|---|---|
+| Administrateur | toutes : voir, traiter, attribuer, réorienter | tout publier | créer, modifier, désactiver |
+| Direction | toutes : voir, traiter, attribuer, réorienter | tout publier | — |
+| Responsable de service | celles de son service : traiter, attribuer à ses agents, réorienter | publier pour son service | — |
+| Agent | celles de son service ; traite celles qui lui sont attribuées, prend en charge les demandes libres | proposer | — |
+| Accueil | les nouvelles demandes, pour les orienter vers le bon service | — | — |
+| Communication | aucune | tout publier | — |
+
+Les droits sont définis à un seul endroit, `Backend/Middleware/permissions.php`, et vérifiés côté serveur sur chaque page et chaque action. Pour une grande mairie, il suffit d'y modifier les tableaux (par exemple, retirer à l'administrateur l'accès aux demandes).
 
 ---
 

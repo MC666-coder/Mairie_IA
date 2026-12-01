@@ -3,16 +3,14 @@
 require_once __DIR__ . '/../Backend/Config/session_init.php';
 require_once __DIR__ . '/../Backend/Fonctions/gabarit_agent.php'; // barre latérale, pastilles, assistant IA, agent.css
 require_once __DIR__ . '/../Backend/Config/db.php';
+require_once __DIR__ . '/../Backend/Fonctions/acces_demandes.php'; // demandes visibles selon le profil
 
 /* ---------------------------------------------------------
-   1) Sécurité session
+   1) Sécurité session + droit de voir des demandes
+      (le profil Communication n'y a pas accès)
 --------------------------------------------------------- */
-if (!isset($_SESSION['agent_id'])) {
-    header("Location: connexion_agent.php?session=expiree"); // session absente ou expirée : message sur la page de connexion
-    exit;
-}
-
-$agent_id = (int) $_SESSION['agent_id'];
+$agent_id = exiger_agent();
+exiger_permission('voir_toutes_demandes', 'voir_demandes_service', 'voir_demandes_a_orienter');
 
 /* ---------------------------------------------------------
    2) Récupération des infos agent
@@ -60,13 +58,22 @@ $parPage = 20;
    4) Services & agents pour les filtres
 --------------------------------------------------------- */
 $services = $pdo->query("SELECT id, nom_service FROM services ORDER BY nom_service ASC")->fetchAll(PDO::FETCH_ASSOC);
-$agents   = $pdo->query("SELECT id, prenom, nom FROM agents ORDER BY nom ASC, prenom ASC")->fetchAll(PDO::FETCH_ASSOC);
+if (peut('voir_toutes_demandes')) {
+    $agents = $pdo->query("SELECT id, prenom, nom FROM agents ORDER BY nom ASC, prenom ASC")->fetchAll(PDO::FETCH_ASSOC);
+} else {
+    // Filtre « Agent assigné » limité aux collègues du service
+    $stmt = $pdo->prepare("SELECT id, prenom, nom FROM agents WHERE service_id = ? ORDER BY nom ASC, prenom ASC");
+    $stmt->execute([serviceAgent()]);
+    $agents = $stmt->fetchAll(PDO::FETCH_ASSOC);
+}
 
 /* ---------------------------------------------------------
    5) Conditions de la requête (sans le statut : il sert aux onglets)
 --------------------------------------------------------- */
-$where  = [];
-$params = [];
+// Périmètre du profil : toutes / son service / à orienter (acces_demandes.php)
+[$conditionVisibles, $paramsVisibles] = conditionDemandesVisibles();
+$where  = [$conditionVisibles];
+$params = $paramsVisibles;
 
 if ($q !== '') {
     // « DEM-36 » ou « 36 » : recherche aussi par numéro
@@ -206,9 +213,22 @@ function classeFiltre(bool $actif): string
     <!-- EN-TÊTE -->
     <div>
         <h1 class="text-2xl font-extrabold tracking-tight text-encre-900 sm:text-3xl">Gestion des demandes</h1>
-        <p class="mt-1 text-sm text-encre-500">Recherchez, filtrez et ouvrez une demande pour la traiter.</p>
+        <p class="mt-1 text-sm text-encre-500">
+            <?php if (peut('voir_toutes_demandes')): ?>
+                Toutes les demandes de la mairie. Recherchez, filtrez et ouvrez une demande pour la traiter.
+            <?php elseif (peut('voir_demandes_service')): ?>
+                Les demandes de votre service. Ouvrez une demande pour la traiter.
+            <?php else: ?>
+                Les nouvelles demandes à orienter vers le bon service.
+            <?php endif; ?>
+        </p>
     </div>
 
+    <?php if (ctype_digit((string) ($_GET['reorientee'] ?? ''))): ?>
+        <div class="mt-4 flex items-start gap-2 rounded-xl bg-marque-50 px-4 py-3 text-sm font-medium text-marque-800 ring-1 ring-marque-600/20" role="status">
+            <?= icone('valide', 'mt-0.5') ?> La demande DEM-<?= (int) $_GET['reorientee'] ?> a été transmise au service choisi.
+        </div>
+    <?php endif; ?>
     <?php if (($_GET['erreur'] ?? '') === 'demande-introuvable'): ?>
         <div class="mt-4 flex items-start gap-2 rounded-xl bg-red-50 px-4 py-3 text-sm font-medium text-red-800 ring-1 ring-red-600/20" role="alert">
             <?= icone('croix', 'mt-0.5') ?> Cette demande est introuvable. Voici la liste des demandes.

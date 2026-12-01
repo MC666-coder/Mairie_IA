@@ -1,21 +1,18 @@
 <?php
 /* =========================================================
    AGENDA MUNICIPAL — liste des événements (portail agent)
-   Onglets par statut, recherche, publication rapide (manager / admin).
+   Onglets par statut, recherche, publication rapide (selon le profil : permissions.php).
    ========================================================= */
 require_once __DIR__ . '/../Backend/Config/session_init.php';
-require_once __DIR__ . '/../Backend/Middleware/auth.php';
+require_once __DIR__ . '/../Backend/Middleware/permissions.php';
 require_once __DIR__ . '/../Backend/Fonctions/gabarit_agent.php';
 require_once __DIR__ . '/../Backend/Fonctions/evenements_agent.php';
 
 header("X-Frame-Options: DENY");
 header("X-Content-Type-Options: nosniff");
 
-if (empty($_SESSION['agent_id'])) {
-    header("Location: connexion_agent.php?session=expiree");
-    exit;
-}
-$agent_id = (int) $_SESSION['agent_id'];
+$agent_id = exiger_agent();
+exiger_permission('proposer_evenement'); // agenda : pas pour le profil Accueil
 
 require_once __DIR__ . '/../Backend/Config/db.php';
 
@@ -79,7 +76,7 @@ if ($filtre_statut !== '') {
 $ordre = $periode === 'a_venir' ? 'e.date_debut ASC' : 'e.date_debut DESC';
 $stmt = $pdo->prepare("
     SELECT e.id, e.titre, e.date_debut, e.date_fin, e.lieu, e.statut, e.visible_citoyens,
-           e.agent_createur_id, e.agent_responsable_id, s.nom_service
+           e.agent_createur_id, e.agent_responsable_id, e.service_id, s.nom_service
     $jointures
     " . ($where ? 'WHERE ' . implode(' AND ', $where) : '') . "
     ORDER BY $ordre, e.id DESC
@@ -138,7 +135,7 @@ $jeton = jeton_csrf();
             <p class="mt-1 text-sm text-encre-500">
                 <?= $responsable
                     ? 'Créez les événements de la commune et publiez-les dans l’agenda des citoyens.'
-                    : 'Proposez des événements : un manager les valide avant leur publication dans l’agenda.' ?>
+                    : 'Proposez des événements : votre responsable de service les valide avant leur publication.' ?>
             </p>
         </div>
         <div class="flex flex-wrap gap-2">
@@ -250,7 +247,7 @@ $jeton = jeton_csrf();
                                 <?= icone($modifiable ? 'stylo' : 'oeil') ?> <?= $modifiable ? 'Modifier' : 'Consulter' ?>
                             </a>
 
-                            <?php if ($responsable): ?>
+                            <?php if (peutPublierEvenement($e)): ?>
                                 <form method="POST" action="traitement_evenement.php" class="m-0">
                                     <input type="hidden" name="csrf_token" value="<?= eAgent($jeton) ?>">
                                     <input type="hidden" name="id" value="<?= (int) $e['id'] ?>">

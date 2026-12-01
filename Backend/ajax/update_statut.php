@@ -24,6 +24,8 @@ if (!isset($_GET['id']) || !is_numeric($_GET['id'])) {
 }
 
 $demande_id = intval($_GET['id']);
+require_once __DIR__ . '/../Fonctions/acces_demandes.php';
+exigerDroitDemande($pdo, $demande_id, 'peutTraiterDemande'); // statut : droit de traiter la demande
 $nouveau_statut = $_POST['statut'] ?? null;
 
 if (!$nouveau_statut) {

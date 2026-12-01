@@ -36,6 +36,14 @@
         ecrire("apercu-niveau", niveau ? niveau.dataset.libelle : "");
     }
 
+    // Choisir une fonction coche le profil proposé (data-profil), toujours modifiable ensuite
+    role.addEventListener("change", () => {
+        const profil = role.value ? role.selectedOptions[0].dataset.profil : "";
+        const radio = profil ? form.querySelector(`input[name="niveau_acces"][value="${CSS.escape(profil)}"]`) : null;
+        if (radio) radio.checked = true;
+        majApercu();
+    });
+
     form.addEventListener("input", majApercu);
     form.addEventListener("change", majApercu);
     majApercu();

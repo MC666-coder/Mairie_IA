@@ -20,6 +20,8 @@ if (!$file) {
     echo json_encode(["success" => false, "message" => "Fichier introuvable."]);
     exit;
 }
+require_once __DIR__ . '/../Fonctions/acces_demandes.php';
+exigerDroitDemande($pdo, (int) $file['demande_id'], 'peutTraiterDemande');
 
 // Seuls les documents INTERNES peuvent être supprimés : un document reçu du
 // citoyen ou envoyé au citoyen fait partie de l'échange (traçabilité)

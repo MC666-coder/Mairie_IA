@@ -10,12 +10,17 @@
 
 SET @service = (SELECT MIN(id) FROM services);
 SET @hash_agent   = '$2y$10$n06O1591x/DqdWOMeD4HGur2SwFwXJdXj3SYFpq2yu6w1GCsuLKBu';
+-- Profil « administrateur » depuis la migration 014 (« admin » avant) : la migration
+-- reste rejouable avant comme après 014
+SET @niveau_admin = IF((SELECT COLUMN_TYPE FROM information_schema.COLUMNS
+    WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'agents' AND COLUMN_NAME = 'niveau_acces') LIKE '%administrateur%',
+    'administrateur', 'admin');
 SET @hash_citoyen = '$2y$10$CWcos9yDyS3iV7p9xjnnv.7jW/U.0hX3iYP0n8xY/ZB5zNuN93q.q';
 
 INSERT INTO agents (nom, prenom, email, mot_de_passe, doit_definir_mot_de_passe,
                     service_id, role, niveau_acces, statut, identifiant_agent)
 SELECT 'Démo', 'Agent', 'demo.agent@exemple.fr', @hash_agent, 0,
-       @service, 'responsable', 'admin', 'actif', 'AGT-DEMO-000001'
+       @service, 'Secrétaire de mairie', @niveau_admin, 'actif', 'AGT-DEMO-000001'
 WHERE NOT EXISTS (SELECT 1 FROM agents WHERE email = 'demo.agent@exemple.fr');
 
 UPDATE agents

@@ -45,18 +45,17 @@ function carteProfil(string $prenom, string $nom, string $badge, array $lignes, 
 /** Carte d'un agent (tableau $agent des pages Agent-prenium). */
 function carteProfilAgent(array $agent): string
 {
-    $niveaux = ['agent' => 'Agent', 'manager' => 'Manager', 'admin' => 'Administrateur'];
-    $niveau = (string) ($agent['niveau_acces'] ?? '');
+    require_once __DIR__ . '/../Middleware/permissions.php'; // libelleProfil()
     $service = $agent['Nom_service'] ?? $agent['nom_service'] ?? 'Service non renseigné';
 
     return carteProfil(
         (string) ($agent['prenom_agent'] ?? ''),
         (string) ($agent['nom_agent'] ?? ''),
-        mb_convert_case((string) ($agent['role'] ?? 'Agent'), MB_CASE_TITLE, 'UTF-8'),
+        (string) ($agent['role'] ?? '') ?: 'Agent', // fonction réelle (« Secrétaire de mairie »)
         [
             ['carte-identite', 'Identifiant agent', (string) ($agent['identifiant_agent'] ?? '')],
             ['mairie', 'Service', (string) $service],
-            ['bouclier', "Niveau d'accès", $niveaux[$niveau] ?? $niveau],
+            ['bouclier', 'Profil d’accès', libelleProfil($agent['niveau_acces'] ?? '')],
         ],
         'agent'
     );

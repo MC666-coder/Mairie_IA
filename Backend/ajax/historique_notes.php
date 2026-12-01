@@ -24,6 +24,8 @@ if (!$demandeId) {
     echo json_encode(['success' => false, 'message' => 'Identifiant de demande invalide.']);
     exit;
 }
+require_once __DIR__ . '/../Fonctions/acces_demandes.php';
+exigerDroitDemande($pdo, (int) $demandeId, 'peutVoirDemande');
 
 try {
     $historique = historiqueDemande($pdo, $demandeId);

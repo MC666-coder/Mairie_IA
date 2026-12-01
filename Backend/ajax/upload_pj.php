@@ -25,11 +25,8 @@ function refuser(string $message, int $code = 400): never
 }
 
 $demande_id = (int) ($_POST['demande_id'] ?? 0);
-$stmt = $pdo->prepare("SELECT id FROM demandes WHERE id = ?");
-$stmt->execute([$demande_id]);
-if (!$stmt->fetchColumn()) {
-    refuser("Demande introuvable.", 404);
-}
+require_once __DIR__ . '/../Fonctions/acces_demandes.php';
+exigerDroitDemande($pdo, $demande_id, 'peutTraiterDemande'); // 404 si inconnue ou hors périmètre
 
 // Même contrôle que pour la conversation : vrai type du contenu, taille,
 // nom aléatoire sur le disque
