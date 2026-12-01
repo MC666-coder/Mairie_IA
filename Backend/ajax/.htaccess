@@ -1,0 +1,9 @@
+# Actions AJAX du portail agent : liste blanche des endpoints.
+# Tout autre fichier ajouté ici (script oublié, journal .log...) reste
+# interdit au navigateur. Chaque endpoint vérifie en plus l'agent connecté,
+# ses droits (permissions.php) et le jeton CSRF.
+# Nouvel endpoint : l'ajouter à la liste ci-dessous, sinon Apache le bloque.
+Require all denied
+<FilesMatch "^(Ajouter_message_agent|Ajouter_note|Assigner_agent|Marquer_messages_lus|Reorienter_demande|download_pj|get_messages|get_pj|historique_notes|supprimer_pj|update_statut|upload_pj)\.php$">
+    Require all granted
+</FilesMatch>
