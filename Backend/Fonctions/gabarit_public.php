@@ -15,6 +15,7 @@
    ========================================================= */
 require_once __DIR__ . '/icones.php';
 require_once __DIR__ . '/carte_profil.php';
+require_once __DIR__ . '/session_citoyen.php'; // agentConnecte()
 
 /** Couleur principale de la mairie (classes Tailwind avec valeur arbitraire). */
 const BLEU_MAIRIE = '#003b8e';
@@ -75,6 +76,12 @@ function lienMenu(string $page, string $libelle, bool $actif, bool $mobile = fal
 function boutonsComptePublic(string $actif, bool $mobile = false): string
 {
     $largeur = $mobile ? 'flex-1 justify-center ' : '';
+    // Agent connecté (venu du portail pour voir l'agenda public) : pas de connexion
+    // ni d'inscription citoyen, seulement le retour à son espace
+    if (agentConnecte()) {
+        return '<a href="../Agent-prenium/dashboard_agent.php" class="inline-flex items-center gap-2 rounded-full bg-slate-900 px-4 py-2 text-sm font-semibold text-white no-underline shadow-sm transition hover:bg-slate-700 ' . $largeur . '">'
+            . icone('fleche-gauche') . 'Retour à l’espace agent</a>';
+    }
     $connexion = 'inline-flex items-center gap-2 rounded-full bg-[#003b8e] px-4 py-2 text-sm font-semibold text-white no-underline shadow-sm transition hover:bg-[#002a66] ' . $largeur;
     $inscription = 'inline-flex items-center gap-2 rounded-full border border-slate-300 bg-white/60 px-4 py-2 text-sm font-semibold text-slate-700 no-underline transition hover:border-[#003b8e] hover:text-[#003b8e] ' . $largeur;
     return '<a href="choix_connexion.php" class="' . $connexion . '"' . ($actif === 'connexion' ? ' aria-current="page"' : '') . '>' . icone('connexion') . 'Connexion</a>'

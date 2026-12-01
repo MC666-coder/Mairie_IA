@@ -6,6 +6,8 @@ session_set_cookie_params([
     'samesite' => 'Strict'
 ]);
 session_start();
+require_once __DIR__ . '/../Backend/Fonctions/session_citoyen.php';
+interdireAuxAgents(); // agent connecté : retour à son portail, pas de compte citoyen
 require_once __DIR__ . '/../Backend/Fonctions/formulaire_auth.php';
 require_once __DIR__ . '/../Backend/Fonctions/gabarit_public.php';
 require_once __DIR__ . '/../Backend/Fonctions/regles_mot_de_passe.php';
