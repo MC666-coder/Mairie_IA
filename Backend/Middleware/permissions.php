@@ -91,22 +91,26 @@ const PERMISSIONS_PROFILS = [
         'voir_toutes_demandes', 'traiter_toutes_demandes', 'attribuer_toutes_demandes', 'reorienter_demande',
         'cloturer_toutes_demandes',
         'proposer_evenement', 'publier_tous_evenements', 'modifier_tous_evenements',
+        'gerer_travaux',
         'statistiques_globales',
     ],
     'direction' => [
         'voir_toutes_demandes', 'traiter_toutes_demandes', 'attribuer_toutes_demandes', 'reorienter_demande',
         'cloturer_toutes_demandes',
         'proposer_evenement', 'publier_tous_evenements', 'modifier_tous_evenements',
+        'gerer_travaux',
         'statistiques_globales',
     ],
     'responsable' => [
         'voir_demandes_service', 'traiter_demandes_service', 'attribuer_demandes_service', 'reorienter_demande',
         'cloturer_demandes_service',
         'proposer_evenement', 'publier_evenements_service',
+        'gerer_travaux_voirie',
     ],
     'agent' => [
         'voir_demandes_service', 'traiter_ses_demandes', 'prendre_en_charge',
         'proposer_evenement',
+        'gerer_travaux_voirie',
     ],
     'accueil' => [
         'voir_demandes_a_orienter', 'reorienter_demande',
@@ -136,6 +140,7 @@ const TABLEAU_DROITS = [
     'Proposer un événement'                 => ['proposer_evenement', null, ''],
     'Publier un événement'                  => ['publier_tous_evenements', 'publier_evenements_service', 'son service'],
     'Statistiques de toute la mairie'       => ['statistiques_globales', null, ''],
+    'Chantiers sur la carte des travaux'    => ['gerer_travaux', 'gerer_travaux_voirie', 'service Voirie'],
     'RGPD : données des citoyens, journaux' => ['rgpd', null, ''],
 ];
 
@@ -198,6 +203,33 @@ function exiger_permission(string ...$permissions): void
     if (!peutUnDe($permissions)) {
         refuser_acces(403, 'Accès refusé : votre profil ne permet pas cette action.');
     }
+}
+
+/** Service chargé des chantiers : ses responsables et agents gèrent la carte des travaux. */
+const SERVICE_TRAVAUX = 'Voirie et travaux';
+
+/**
+ * Peut créer, modifier ou supprimer les chantiers de la carte des travaux ?
+ * Administrateur et direction : toujours. Responsable et agent : seulement
+ * s'ils sont dans le service « Voirie et travaux ».
+ */
+function peutGererTravaux(): bool
+{
+    if (peut('gerer_travaux')) {
+        return true;
+    }
+    if (!peut('gerer_travaux_voirie') || serviceAgent() === 0) {
+        return false;
+    }
+    static $dansVoirie = null;
+    if ($dansVoirie === null) {
+        global $pdo;
+        require_once __DIR__ . '/../Config/db.php';
+        $stmt = $pdo->prepare("SELECT nom_service FROM services WHERE id = ?");
+        $stmt->execute([serviceAgent()]);
+        $dansVoirie = $stmt->fetchColumn() === SERVICE_TRAVAUX;
+    }
+    return $dansVoirie;
 }
 
 /** Service de l'agent connecté (0 si aucun). */

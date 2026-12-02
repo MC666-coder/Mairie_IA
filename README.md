@@ -10,7 +10,7 @@
 ![IA](https://img.shields.io/badge/IA-Google%20Gemini-8E75B2)
 ![Statut](https://img.shields.io/badge/statut-en%20d%C3%A9veloppement%20actif-orange)
 
-**Statut : en développement actif.** Les portails citoyen et agent, les deux assistants IA, la messagerie, l'agenda et le jeu d'énigmes fonctionnent, avec une interface entièrement redessinée ; d'autres modules sont en cours (voir [Feuille de route](#feuille-de-route)).
+**Statut : en développement actif.** Les portails citoyen et agent, les deux assistants IA, la messagerie, l'agenda, la carte des travaux et le jeu d'énigmes fonctionnent, avec une interface entièrement redessinée ; d'autres modules sont en cours (voir [Feuille de route](#feuille-de-route)).
 
 ---
 
@@ -79,6 +79,7 @@ L'IA y est un **assistant, jamais un décideur** : elle propose, l'humain valide
 - **Historique des actions** et **notes internes** avec filtres (type, 24 h, semaine, archive par mois)
 - **Conversation avec le citoyen** : seul l'agent assigné à la demande peut écrire ; envoi de documents au citoyen
 - **Documents du dossier** classés en trois cases : reçus du citoyen, envoyés au citoyen, internes à la mairie
+- **Travaux** : saisie des chantiers sur la carte (position, rayon, dates), lignes Naolib touchées (déviée, interrompue, conseillée), **déviation dessinée point par point**, arrêts non desservis cochés ; réservé à l'administrateur, à la direction et au service « Voirie et travaux »
 - Création des comptes agents par un administrateur, avec aperçu et activation par email
 - **Assistant IA agent** : analyse des demandes ambiguës, orientation vers le bon service (14 services), proposition de transfert **validée par l'agent**, rédaction de messages
 
@@ -322,7 +323,8 @@ Pour les profils techniques :
 - [x] Confirmation de l'adresse email et protection contre la découverte des comptes
 - [x] Jeu d'énigmes sur le patrimoine en React, avec classement
 - [x] Carte des travaux avec les transports en commun (Naolib)
-- [ ] Espace agent pour saisir les chantiers et dessiner les déviations sur la carte
+- [x] Espace agent pour saisir les chantiers et dessiner les déviations sur la carte
+- [ ] Import automatique des perturbations Naolib (info-trafic)
 - [ ] Espace agent pour gérer les énigmes
 - [ ] Notifications
 - [ ] Conteneurisation (Docker) et tests automatisés complets (PHPUnit)

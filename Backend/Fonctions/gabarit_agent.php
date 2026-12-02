@@ -23,6 +23,7 @@ const MENU_AGENT = [
     'tableau'    => ['dashboard_agent.php',    'Tableau de bord',      'tableau',         []],
     'demandes'   => ['gestion_demandes.php',   'Gestion des demandes', 'boite-reception', ['voir_toutes_demandes', 'voir_demandes_service', 'voir_demandes_a_orienter']],
     'evenements' => ['gestion_evenements.php', 'Agenda municipal',     'calendrier',      ['proposer_evenement']],
+    'travaux'    => ['gestion_travaux.php',    'Travaux',              'cone',            ['gerer_travaux', 'gerer_travaux_voirie']],
     'agents'     => ['gestion_agents.php',     'Agents et droits',     'groupe',          ['gerer_agents']],
     'rgpd'       => ['donnees_personnelles.php', 'Données personnelles', 'cadenas',       ['rgpd']],
     'journal'    => ['journal_securite.php',   'Journal de sécurité',  'bouclier',        ['rgpd']],
@@ -107,6 +108,9 @@ function debutPageAgent(string $actif, array $agent): string
     foreach (MENU_AGENT as $cle => [$url, $texte, $icone, $permissions]) {
         if ($permissions && !peutUnDe($permissions)) {
             continue; // lien caché si le profil n'y a pas droit (contrôle aussi fait par la page)
+        }
+        if ($cle === 'travaux' && !peutGererTravaux()) {
+            continue; // responsable / agent hors du service Voirie et travaux
         }
         $courant = $cle === $actif;
         $liens .= '<a href="' . $url . '"' . ($courant ? ' aria-current="page"' : '')
