@@ -27,6 +27,12 @@ define('MAIRIE_ADRESSE',   $_ENV['MAIRIE_ADRESSE'] ?? 'Place de la Mairie, 85220
 // Contact du référent RGPD / DPO (politique de confidentialité) : par défaut, l'e-mail de la mairie
 define('DPO_EMAIL',        $_ENV['DPO_EMAIL'] ?? MAIRIE_EMAIL);
 
+// Mentions légales (obligatoires, loi LCEN art. 6) : directeur de la publication et hébergeur
+define('DIRECTEUR_PUBLICATION', $_ENV['DIRECTEUR_PUBLICATION'] ?? 'Le maire de la commune');
+define('HEBERGEUR_NOM',         $_ENV['HEBERGEUR_NOM'] ?? 'Hébergement local (version de démonstration)');
+define('HEBERGEUR_ADRESSE',     $_ENV['HEBERGEUR_ADRESSE'] ?? 'À compléter lors de la mise en ligne');
+define('HEBERGEUR_TELEPHONE',   $_ENV['HEBERGEUR_TELEPHONE'] ?? '');
+
 /**
  * URL absolue vers une page du site (pour les liens envoyés par email).
  */

@@ -274,7 +274,7 @@ $weatherIcon = $weatherIcons[$weatherCode] ?? "🌡️";
 
                     <div class="assistant-cta">
                         <a href="connexion_citoyen.php" class="assistant-btn primary">Se connecter</a>
-                        <a href="inscription_citoyen.php" class="assistant-btn secondary">Créer un compte</a>
+                        <a href="inscriptions_citoyen.php" class="assistant-btn secondary">Créer un compte</a>
                     </div>
 
                 </div>
