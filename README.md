@@ -69,6 +69,7 @@ L'IA y est un **assistant, jamais un décideur** : elle propose, l'humain valide
 - Agenda municipal (FullCalendar) et page de détail des événements
 - **Recherche de services** qui comprend les synonymes et les phrases du quotidien
 - **Jeu du patrimoine de Nantes** (React) : quiz à 4 propositions (A à D) sur des photos de monuments (château des ducs, cathédrale, tour LU, théâtre Graslin), des personnages et l'**histoire de la ville** (des Namnètes à la traite négrière, de la Révolution aux chantiers navals) : 15 questions ; 2 essais, indice, explication après chaque question, progression enregistrée et **classement de la commune par pseudonyme** (jamais le vrai nom). Photos sous licence libre (Wikimedia Commons), auteurs crédités sous chaque photo et dans les mentions légales
+- **Carte des travaux et des transports** (MapLibre GL) : chantiers en cours et à venir, bus déviés (déviation animée), arrêts non desservis, ligne conseillée, interrupteur « trajet habituel / pendant les travaux » ; trois fonds OpenFreeMap (clair, nuit, 3D avec immeubles en relief) ; lignes et arrêts **Naolib** aux couleurs officielles, tirés des données ouvertes de Nantes Métropole (`php scripts/importer_naolib.php gtfs.zip`, puis `npm run maplibre` dans Frontend pour copier la bibliothèque)
 - Newsletter avec mention RGPD
 
 ### Portail agent
@@ -320,7 +321,9 @@ Pour les profils techniques :
 - [x] Refonte de l'interface (Tailwind CSS, icônes SVG, portail agent indépendant)
 - [x] Confirmation de l'adresse email et protection contre la découverte des comptes
 - [x] Jeu d'énigmes sur le patrimoine en React, avec classement
-- [ ] Espace agent pour gérer les événements de l'agenda et les énigmes
+- [x] Carte des travaux avec les transports en commun (Naolib)
+- [ ] Espace agent pour saisir les chantiers et dessiner les déviations sur la carte
+- [ ] Espace agent pour gérer les énigmes
 - [ ] Notifications
 - [ ] Conteneurisation (Docker) et tests automatisés complets (PHPUnit)
 - [ ] Mise en ligne

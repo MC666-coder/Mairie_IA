@@ -18,6 +18,7 @@
 @source "../../*.php";
 @source "../js/menu.js";
 @source "../js/nouvelle_demande.js";
+@source "../js/carte_travaux.js";
 @source "../../jeu/src";
 @source "../../../Backend/Fonctions/demande_citoyen.php";
 @source "../../../Backend/Fonctions/horaires_mairie.php";
@@ -318,3 +319,41 @@ body {
 .page-agenda .fc .fc-daygrid-block-event .fc-event-title {
     @apply line-clamp-2 leading-tight break-words whitespace-normal;
 }
+
+/* ================================================================
+   Carte des travaux (travaux.php, assets/js/carte_travaux.js)
+   ================================================================ */
+/* Chantier : cône orange et halo qui pulse doucement */
+.marqueur-chantier {
+    position: relative; display: grid; place-items: center;
+    width: 38px; height: 38px; padding: 0; border: 0; background: none; cursor: pointer;
+}
+.marqueur-chantier .icone-chantier {
+    position: relative; z-index: 1; display: grid; place-items: center;
+    width: 34px; height: 34px; border-radius: 11px; background: #EF9F27;
+    border: 2px solid #fff; box-shadow: 0 4px 12px rgb(0 0 0 / 0.25);
+    transition: transform 0.15s;
+}
+.marqueur-chantier:hover .icone-chantier, .marqueur-chantier:focus-visible .icone-chantier { transform: scale(1.1); }
+.marqueur-chantier:focus-visible { outline: 3px solid #003b8e; outline-offset: 3px; border-radius: 12px; }
+.marqueur-chantier .halo {
+    position: absolute; inset: -6px; border-radius: 9999px; background: rgb(239 159 39 / 0.35);
+    animation: pulsation-chantier 2.2s ease-out infinite;
+}
+.marqueur-chantier.a-venir .icone-chantier { background: #94a3b8; }
+.marqueur-chantier.a-venir .halo { display: none; }
+@keyframes pulsation-chantier {
+    0% { transform: scale(0.6); opacity: 0.9; }
+    100% { transform: scale(1.9); opacity: 0; }
+}
+/* Arrêt non desservi : rond blanc barré de rouge */
+.arret-ferme {
+    width: 18px; height: 18px; border-radius: 9999px; background: #fff;
+    border: 2.5px solid #A32D2D; box-shadow: 0 2px 6px rgb(0 0 0 / 0.2);
+    background-image: linear-gradient(45deg, transparent 43%, #A32D2D 43% 57%, transparent 57%);
+}
+@media (prefers-reduced-motion: reduce) {
+    .marqueur-chantier .halo { animation: none; opacity: 0.4; }
+}
+/* Contrôles MapLibre arrondis, comme le reste du site */
+#carte-travaux .maplibregl-ctrl-group { border-radius: 14px; overflow: hidden; box-shadow: 0 4px 12px rgb(0 0 0 / 0.12); }

@@ -112,6 +112,7 @@ $traitements = [
                     <li>Seuls les <strong>agents du service concerné</strong> par votre demande, leur responsable et la direction de la mairie. L’accueil ne voit que les nouvelles demandes, pour les orienter.</li>
                     <li>Les élus ne voient que des chiffres (nombre de demandes par service), jamais votre nom.</li>
                     <li>Les messages écrits à l’assistant d’accueil sont transmis, le temps de la réponse, à un <strong>prestataire d’intelligence artificielle</strong> (Google — Gemini, ou Anthropic — Claude, selon le réglage de la mairie), qui peut traiter les données hors de l’Union européenne. N’y écrivez pas d’informations sensibles (santé, numéro de sécurité sociale…).</li>
+                    <li>La <strong>carte des travaux</strong> affiche un fond de carte fourni par <strong>OpenFreeMap</strong> : quand vous l’ouvrez, votre navigateur télécharge les images de la carte sur leurs serveurs, qui voient donc votre adresse IP (comme pour tout site visité). Aucune autre donnée ne leur est transmise, et la mairie ne sait pas quelles zones vous regardez.</li>
                     <li>Vos données ne sont <strong>jamais vendues</strong> ni utilisées pour de la publicité.</li>
                 </ul>
 

@@ -32,6 +32,7 @@ const MENU_PUBLIC = [
     'accueil'     => ['index.php', 'Accueil'],
     'mairie'      => ['mairie.php', 'La mairie'],
     'agenda'      => ['agenda.php', 'Agenda'],
+    'travaux'     => ['travaux.php', 'Travaux'],
     'actualites'  => ['Actualités.php', 'Actualités'],
     'services'    => ['Services.php', 'Services'],
     'contacts'    => ['Contacts.php', 'Contacts'],

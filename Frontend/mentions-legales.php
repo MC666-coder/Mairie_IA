@@ -29,6 +29,9 @@ $credits = [
     'React'        => ['jeu d’énigmes du patrimoine', 'MIT'],
     'Lucide'       => ['icônes', 'ISC'],
     'PHP dotenv'   => ['réglages du site', 'BSD-3-Clause'],
+    'MapLibre GL'  => ['carte des travaux', 'BSD-3-Clause'],
+    'OpenFreeMap, OpenMapTiles et OpenStreetMap' => ['fond de la carte des travaux (© contributeurs OpenStreetMap)', 'ODbL et BSD/CC-BY'],
+    'Naolib – Nantes Métropole' => ['lignes et arrêts de transport (données ouvertes)', 'ODbL'],
 ];
 
 /* Photos du jeu du patrimoine : auteur et licence lus dans la table enigmes

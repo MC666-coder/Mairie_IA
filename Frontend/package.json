@@ -1,33 +1,35 @@
 {
-  "name": "site_officiel",
-  "version": "1.0.0",
-  "description": "",
-  "main": "index.js",
-  "scripts": {
-    "dev": "vite",
-    "build": "vite build",
-    "css": "tailwindcss -i assets/css/tailwind-source.css -o assets/css/tailwind.css --minify",
-    "css:watch": "tailwindcss -i assets/css/tailwind-source.css -o assets/css/tailwind.css --watch",
-    "jeu": "vite build --config vite.jeu.config.js",
-    "jeu:watch": "vite build --config vite.jeu.config.js --watch"
-  },
-  "keywords": [],
-  "author": "",
-  "license": "ISC",
-  "type": "module",
-  "devDependencies": {
-    "@tailwindcss/cli": "^4.3.5",
-    "@vitejs/plugin-react": "^5.2.0",
-    "tailwindcss": "^4.3.5",
-    "vite": "^7.3.1"
-  },
-  "dependencies": {
-    "@fullcalendar/core": "^6.1.20",
-    "@fullcalendar/daygrid": "^6.1.20",
-    "@fullcalendar/list": "^6.1.20",
-    "@fullcalendar/rrule": "^6.1.20",
-    "react": "^19.3.1",
-    "react-dom": "^19.3.1",
-    "rrule": "^2.8.1"
-  }
+    "name": "site_officiel",
+    "version": "1.0.0",
+    "description": "",
+    "main": "index.js",
+    "scripts": {
+        "dev": "vite",
+        "build": "vite build",
+        "css": "tailwindcss -i assets/css/tailwind-source.css -o assets/css/tailwind.css --minify",
+        "css:watch": "tailwindcss -i assets/css/tailwind-source.css -o assets/css/tailwind.css --watch",
+        "jeu": "vite build --config vite.jeu.config.js",
+        "jeu:watch": "vite build --config vite.jeu.config.js --watch",
+        "maplibre": "node -e \"const fs=require('fs'),s='node_modules/maplibre-gl/dist/',d='assets/vendor/maplibre/';fs.mkdirSync(d,{recursive:true});fs.copyFileSync(s+'maplibre-gl.mjs',d+'maplibre-gl.js');fs.copyFileSync(s+'maplibre-gl-worker.mjs',d+'maplibre-gl-worker.js');fs.copyFileSync(s+'maplibre-gl.css',d+'maplibre-gl.css');fs.copyFileSync('node_modules/maplibre-gl/LICENSE.txt',d+'LICENSE.txt');console.log('MapLibre copié dans '+d)\""
+    },
+    "keywords": [],
+    "author": "",
+    "license": "ISC",
+    "type": "module",
+    "devDependencies": {
+        "@tailwindcss/cli": "^4.3.5",
+        "@vitejs/plugin-react": "^5.2.0",
+        "tailwindcss": "^4.3.5",
+        "vite": "^7.3.1"
+    },
+    "dependencies": {
+        "@fullcalendar/core": "^6.1.20",
+        "@fullcalendar/daygrid": "^6.1.20",
+        "@fullcalendar/list": "^6.1.20",
+        "@fullcalendar/rrule": "^6.1.20",
+        "maplibre-gl": "6.17.0",
+        "react": "^19.3.1",
+        "react-dom": "^19.3.1",
+        "rrule": "^2.8.1"
+    }
 }
