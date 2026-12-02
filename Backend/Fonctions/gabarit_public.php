@@ -159,6 +159,67 @@ function enTeteCitoyen(string $actif, array $citoyen, int $citoyenId): string
     return coqueEnTete('Portail_citoyen.php', $bureau, $profil, $mobile, true);
 }
 
+/** Pages « Informations légales » : clé => [page, libellé]. */
+const PAGES_LEGALES = [
+    'mentions'        => ['mentions-legales.php',          'Mentions légales'],
+    'confidentialite' => ['politique-confidentialite.php', 'Confidentialité'],
+    'accessibilite'   => ['accessibilite.php',             'Accessibilité'],
+];
+
+/**
+ * Page d'où vient le visiteur, si c'est une page du site (jamais un autre site,
+ * ni un traitement de formulaire) : « Retour » y ramène. Sinon : l'accueil.
+ * @return array{0: string, 1: string} [adresse, libellé]
+ */
+function retourPagePrecedente(): array
+{
+    $origine = parse_url((string) ($_SERVER['HTTP_REFERER'] ?? ''));
+    $page    = basename((string) ($origine['path'] ?? ''));
+    $memeSite = ($origine['host'] ?? '') === ($_SERVER['HTTP_HOST'] ?? '')
+        && str_contains((string) ($origine['path'] ?? ''), '/Frontend/');
+    $pageValide = preg_match('/^[A-Za-z0-9_%-]+\.php$/', rawurldecode($page)) === 1
+        && !str_starts_with($page, 'traitement')
+        && !in_array($page, array_column(PAGES_LEGALES, 0), true);
+
+    if ($memeSite && $pageValide) {
+        $requete = isset($origine['query']) ? '?' . $origine['query'] : '';
+        return [$page . $requete, 'Retour à la page précédente'];
+    }
+    return ['index.php', 'Retour à l’accueil'];
+}
+
+/**
+ * Haut des pages légales : bouton de retour et onglets pour passer
+ * d'une page légale à l'autre.
+ */
+function navigationLegale(string $actif): string
+{
+    // Retour mémorisé à l'arrivée sur la première page légale : passer d'un onglet
+    // à l'autre ne fait pas « tourner en rond » entre pages légales
+    [$adresse, $libelle] = retourPagePrecedente();
+    if ($adresse !== 'index.php') {
+        $_SESSION['retour_legal'] = [$adresse, $libelle];
+    } elseif (isset($_SESSION['retour_legal']) && str_contains((string) ($_SERVER['HTTP_REFERER'] ?? ''), '/Frontend/')) {
+        [$adresse, $libelle] = $_SESSION['retour_legal'];
+    }
+
+    $e = fn (string $t) => htmlspecialchars($t, ENT_QUOTES, 'UTF-8');
+    $onglets = '';
+    foreach (PAGES_LEGALES as $cle => [$page, $texte]) {
+        $courant = $cle === $actif;
+        $onglets .= '<a href="' . $e($page) . '"' . ($courant ? ' aria-current="page"' : '')
+            . ' class="shrink-0 rounded-full px-4 py-2 text-sm font-semibold whitespace-nowrap no-underline transition '
+            . ($courant ? 'bg-[#003b8e] text-white shadow-sm' : 'bg-white text-slate-600 ring-1 ring-slate-900/10 hover:text-[#003b8e]')
+            . '">' . $e($texte) . '</a>';
+    }
+
+    return '<div class="mb-4 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">'
+        . '<a href="' . $e($adresse) . '" class="-ml-2 inline-flex w-fit items-center gap-1.5 rounded-full px-3 py-1.5 text-sm font-semibold text-slate-600 no-underline transition hover:bg-white hover:text-[#003b8e]">'
+        . icone('fleche-gauche') . $e($libelle) . '</a>'
+        . '<nav class="-mx-1 flex gap-2 overflow-x-auto px-1 pb-1" aria-label="Informations légales">' . $onglets . '</nav>'
+        . '</div>';
+}
+
 /** Pied de page commun (avec la bande tricolore). Les anciennes règles « footer » sont neutralisées. */
 function piedDePage(): string
 {

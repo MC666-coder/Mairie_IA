@@ -50,6 +50,7 @@ $credits = [
 
     <main id="content_portail_citoyen" class="page-detail">
         <article class="mx-auto max-w-3xl text-left">
+            <?= navigationLegale('mentions') ?>
             <div class="mb-6 overflow-hidden rounded-3xl bg-gradient-to-br from-[#003b8e] via-[#1e3a9e] to-indigo-600 p-6 text-white shadow-lg sm:p-8">
                 <p class="m-0 text-sm font-medium text-blue-100">Informations légales</p>
                 <h1 class="m-0 mt-1 text-2xl font-extrabold tracking-tight text-white sm:text-3xl">Mentions légales</h1>
