@@ -5,6 +5,8 @@
 import { useState } from 'react';
 import { Ampoule, Coche, Croix, FlecheBas, FlecheHaut, IconeType, LIBELLES_NIVEAU, LIBELLES_TYPE, Oeil } from './Icones.jsx';
 
+const LETTRES = ['A', 'B', 'C', 'D', 'E', 'F'];
+
 const STYLES_NIVEAU = {
   facile: 'bg-emerald-50 text-emerald-700 ring-emerald-600/20',
   moyen: 'bg-amber-50 text-amber-700 ring-amber-600/20',
@@ -17,18 +19,32 @@ export default function CarteEnigme({ enigme, agir, onSuivante, aUneSuivante }) 
   const [envoi, setEnvoi] = useState(false);
   const [confirmerReveler, setConfirmerReveler] = useState(false);
 
+  const [essayees, setEssayees] = useState([]); // quiz : propositions déjà tentées (fausses)
+
   const terminee = enigme.statut === 'resolue' || enigme.statut === 'revelee';
   const estDate = enigme.type === 'date';
+  const estQuiz = Array.isArray(enigme.choix) && enigme.choix.length > 0;
+
+  async function envoyer(texte) {
+    if (!texte.trim() || envoi) return null;
+    setEnvoi(true);
+    const r = await agir('repondre', { enigme_id: enigme.id, reponse: texte.trim() });
+    setEnvoi(false);
+    if (!r) return null;
+    setRetour({ type: r.correct ? 'succes' : 'erreur', texte: r.message, indication: r.indication });
+    return r;
+  }
 
   async function valider(evenement) {
     evenement.preventDefault();
-    if (!reponse.trim() || envoi) return;
-    setEnvoi(true);
-    const r = await agir('repondre', { enigme_id: enigme.id, reponse: reponse.trim() });
-    setEnvoi(false);
-    if (!r) return;
-    setRetour({ type: r.correct ? 'succes' : 'erreur', texte: r.message, indication: r.indication });
-    if (!r.correct) setReponse('');
+    const r = await envoyer(reponse);
+    if (r && !r.correct) setReponse('');
+  }
+
+  // Quiz : un clic sur une proposition = une réponse
+  async function choisir(proposition) {
+    const r = await envoyer(proposition);
+    if (r && !r.correct) setEssayees((liste) => [...liste, proposition]);
   }
 
   async function demanderIndice() {
@@ -59,7 +75,10 @@ export default function CarteEnigme({ enigme, agir, onSuivante, aUneSuivante }) 
         {/* Image (énigmes « photo ») */}
         {enigme.image && (
           <figure className="m-0 mt-4 overflow-hidden rounded-2xl bg-slate-100 ring-1 ring-slate-900/5">
-            <img src={enigme.image} alt="Image à identifier" className="mx-auto block max-h-80 w-full object-contain" />
+            <img src={enigme.image} alt={terminee ? enigme.reponse : 'Monument à identifier'} className="mx-auto block max-h-80 w-full object-contain" />
+            {enigme.credit_image && (
+              <figcaption className="bg-white px-3 py-1.5 text-right text-[11px] text-slate-500">Photo : {enigme.credit_image}</figcaption>
+            )}
           </figure>
         )}
 
@@ -71,7 +90,22 @@ export default function CarteEnigme({ enigme, agir, onSuivante, aUneSuivante }) 
             <p className={`m-0 flex items-center gap-2 text-sm font-bold ${enigme.statut === 'resolue' ? 'text-emerald-800' : 'text-slate-700'}`}>
               {enigme.statut === 'resolue' ? <><Coche /> Trouvé ! +{enigme.points} points</> : <><Oeil /> Réponse affichée (0 point)</>}
             </p>
-            <p className="m-0 mt-2 text-sm text-slate-800">Réponse : <strong>{enigme.reponse}</strong></p>
+            {estQuiz ? (
+              // Quiz terminé : la bonne proposition en vert parmi les autres
+              <ul className="m-0 mt-3 grid list-none gap-2 p-0 sm:grid-cols-2">
+                {enigme.choix.map((proposition, i) => {
+                  const bonne = proposition === enigme.reponse;
+                  return (
+                    <li key={proposition} className={`flex items-center gap-2 rounded-xl px-3 py-2 text-sm ring-1 ${bonne ? 'bg-emerald-100 font-bold text-emerald-900 ring-emerald-600/30' : 'bg-white text-slate-500 ring-slate-900/10'}`}>
+                      <span className="grid size-6 shrink-0 place-items-center rounded-full bg-white/70 text-xs font-bold">{LETTRES[i]}</span>
+                      {proposition} {bonne && <Coche className="ml-auto" />}
+                    </li>
+                  );
+                })}
+              </ul>
+            ) : (
+              <p className="m-0 mt-2 text-sm text-slate-800">Réponse : <strong>{enigme.reponse}</strong></p>
+            )}
             {enigme.explication && <p className="m-0 mt-2 text-sm text-slate-600">{enigme.explication}</p>}
             {aUneSuivante && (
               <button type="button" onClick={onSuivante}
@@ -91,6 +125,26 @@ export default function CarteEnigme({ enigme, agir, onSuivante, aUneSuivante }) 
               </p>
             )}
 
+            {estQuiz ? (
+              // Quiz : 4 grandes propositions (A, B, C, D) ; une mauvaise réponse devient rouge
+              <div className="mt-5 grid gap-3 sm:grid-cols-2" role="group" aria-label="Propositions de réponse">
+                {enigme.choix.map((proposition, i) => {
+                  const fausse = essayees.includes(proposition);
+                  return (
+                    <button key={proposition} type="button" onClick={() => choisir(proposition)} disabled={envoi || fausse}
+                            aria-label={`Réponse ${LETTRES[i]} : ${proposition}${fausse ? ' (mauvaise réponse)' : ''}`}
+                            className={`group flex min-h-14 cursor-pointer items-center gap-3 rounded-2xl border-0 px-4 py-3 text-left text-base font-semibold ring-1 transition disabled:cursor-not-allowed ${fausse
+                              ? 'bg-red-50 text-red-800 line-through ring-red-600/30'
+                              : 'bg-white text-slate-800 shadow-sm ring-slate-900/10 hover:-translate-y-0.5 hover:bg-[#e6eef9] hover:ring-[#003b8e]/40 disabled:opacity-60'}`}>
+                      <span className={`grid size-9 shrink-0 place-items-center rounded-full text-sm font-extrabold ${fausse ? 'bg-red-100 text-red-700' : 'bg-[#003b8e] text-white group-hover:bg-indigo-600'}`}>
+                        {fausse ? <Croix /> : LETTRES[i]}
+                      </span>
+                      {proposition}
+                    </button>
+                  );
+                })}
+              </div>
+            ) : (
             <form onSubmit={valider} className="mt-5 flex flex-col gap-2 sm:flex-row">
               <label htmlFor={`reponse-${enigme.id}`} className="sr-only">Votre réponse</label>
               <input id={`reponse-${enigme.id}`} value={reponse} onChange={(e) => setReponse(e.target.value)}
@@ -104,6 +158,7 @@ export default function CarteEnigme({ enigme, agir, onSuivante, aUneSuivante }) 
                 Valider
               </button>
             </form>
+            )}
 
             {/* Retour sur la dernière réponse */}
             <div aria-live="polite">

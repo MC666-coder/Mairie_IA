@@ -30,6 +30,18 @@ $credits = [
     'Lucide'       => ['icônes', 'ISC'],
     'PHP dotenv'   => ['réglages du site', 'BSD-3-Clause'],
 ];
+
+/* Photos du jeu du patrimoine : auteur et licence lus dans la table enigmes
+   (une seule source : ce qui s'affiche sous la photo dans le jeu). */
+require_once __DIR__ . '/../Backend/Config/db.php';
+$photos = [];
+try {
+    $photos = $pdo->query("SELECT titre, credit_image FROM enigmes
+                           WHERE actif = 1 AND image IS NOT NULL AND credit_image IS NOT NULL
+                           ORDER BY ordre")->fetchAll(PDO::FETCH_ASSOC);
+} catch (PDOException $e) {
+    error_log('mentions-legales : crédits photos illisibles');
+}
 ?>
 <!DOCTYPE html>
 <html lang="fr">
@@ -107,6 +119,14 @@ $credits = [
                         <li><strong><?= e($nom) ?></strong> — <?= e($usage) ?> (licence <?= e($licence) ?>)</li>
                     <?php endforeach; ?>
                 </ul>
+                <?php if ($photos): ?>
+                    <p class="mt-3 text-sm leading-relaxed text-slate-700">Photos du jeu du patrimoine, sous licence libre (<a href="https://commons.wikimedia.org/" class="font-semibold text-[#003b8e]" rel="noopener">Wikimedia Commons</a>), dans une version réduite :</p>
+                    <ul class="mt-2 grid gap-1 pl-5 text-sm text-slate-700">
+                        <?php foreach ($photos as $photo): ?>
+                            <li><strong><?= e($photo['titre']) ?></strong> — <?= e($photo['credit_image']) ?></li>
+                        <?php endforeach; ?>
+                    </ul>
+                <?php endif; ?>
 
                 <h2 class="m-0 mt-7 text-lg font-bold text-slate-900">Liens vers d’autres sites</h2>
                 <p class="mt-2 text-sm leading-relaxed text-slate-700">

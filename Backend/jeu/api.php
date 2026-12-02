@@ -121,6 +121,13 @@ function etatJeu(PDO $pdo, int $citoyenId): array
         if ($statut !== 'verrouillee') {
             $carte['question'] = $e['question'];
             $carte['image']    = urlImage($e['image']);
+            // Auteur et licence de la photo (obligatoire pour les photos sous licence libre)
+            $carte['credit_image'] = $carte['image'] ? ($e['credit_image'] ?? null) : null;
+            // Quiz : les 4 propositions, dans un ordre propre au joueur (la bonne réponse
+            // n'est pas toujours au même endroit, et rien n'indique laquelle est juste)
+            if (estQcm($e)) {
+                $carte['choix'] = propositionsMelangees($e, $citoyenId);
+            }
         }
         if ($statut === 'disponible') {
             $carte['tentatives']     = (int) $p['tentatives'];
@@ -232,6 +239,10 @@ switch ($action) {
         $enigme = enigmeJouable($pdo, $citoyenId, $enigmeId);
         $ligne  = ligneProgression($pdo, $citoyenId, $enigmeId);
 
+        // Quiz : seules les propositions affichées sont acceptées (pas d'essai compté sinon)
+        if (estQcm($enigme) && !propositionValide($enigme, $reponse)) {
+            repondreJson(['success' => false, 'message' => 'Choisissez une des propositions.'], 422);
+        }
         if ($enigme['type'] === 'date' && !preg_match('/^\d{1,4}$/', $reponse)) {
             repondreJson(['success' => false, 'message' => 'Répondez par une année, par exemple 1850.'], 422);
         }

@@ -16,6 +16,9 @@
      dichotomie trouverait toujours la réponse).
    - Réponses écrites : majuscules, accents, articles et ponctuation ignorés,
      et une petite faute de frappe est tolérée (« mouiln » = « moulin »).
+   - Quiz à choix multiples (colonne `choix` remplie) : 4 propositions,
+     2 essais ; la 2e chance rapporte la moitié des points. On ne peut
+     répondre qu'une des propositions, comparée sans tolérance de faute.
    ========================================================= */
 
 const POINTS_PAR_NIVEAU     = ['facile' => 10, 'moyen' => 20, 'difficile' => 30];
@@ -25,6 +28,37 @@ const PENALITE_PAR_ERREUR   = 0.10;
 const POINTS_PLANCHER       = 0.30;
 const REPONSE_LONGUEUR_MAX  = 100;
 const ARTICLES_IGNORES      = ['le', 'la', 'les', 'l', 'un', 'une', 'des', 'du', 'de', 'd', 'au', 'aux'];
+const ESSAIS_MAX_QCM        = 2;
+const PENALITE_QCM          = 0.50;
+
+/** Propositions d'un quiz à choix multiples (colonne JSON `choix`), [] si l'énigme n'en est pas un. */
+function propositions(array $enigme): array
+{
+    $choix = json_decode((string) ($enigme['choix'] ?? ''), true);
+    return is_array($choix) ? array_values(array_filter(array_map('strval', $choix), fn ($c) => trim($c) !== '')) : [];
+}
+
+function estQcm(array $enigme): bool
+{
+    return count(propositions($enigme)) >= 2;
+}
+
+/**
+ * Propositions dans un ordre propre à chaque joueur, mais stable (même ordre
+ * après un rechargement) : la bonne réponse n'est pas toujours au même endroit.
+ */
+function propositionsMelangees(array $enigme, int $graine): array
+{
+    $choix = propositions($enigme);
+    usort($choix, fn ($a, $b) => strcmp(md5($graine . '|' . $a), md5($graine . '|' . $b)));
+    return $choix;
+}
+
+/** La réponse envoyée fait-elle partie des propositions ? (sinon on refuse, sans compter d'essai) */
+function propositionValide(array $enigme, string $reponse): bool
+{
+    return in_array(normaliserReponse($reponse), array_map('normaliserReponse', propositions($enigme)), true);
+}
 
 /** « Le Moulin à vent ! » → « moulin a vent » (minuscules, sans accents, sans articles ni ponctuation). */
 function normaliserReponse(string $texte): string
@@ -66,6 +100,10 @@ function verifierReponse(array $enigme, string $reponse): array
     if ($proposee === '') {
         return ['correct' => false, 'indication' => null];
     }
+    // Quiz : une proposition exacte, aucune tolérance (deux propositions peuvent se ressembler)
+    if (estQcm($enigme)) {
+        return ['correct' => in_array($proposee, reponsesAcceptees($enigme), true), 'indication' => null];
+    }
     foreach (reponsesAcceptees($enigme) as $acceptee) {
         // Petite faute de frappe tolérée sur les réponses d'au moins 5 lettres
         $tolerance = mb_strlen($acceptee) >= 5 ? 1 : 0;
@@ -106,13 +144,17 @@ function pointsMaximum(array $enigme): int
 function pointsGagnes(array $enigme, int $erreurs, bool $indiceUtilise): int
 {
     $points = pointsMaximum($enigme) * ($indiceUtilise ? 0.5 : 1);
-    $coefficient = max(POINTS_PLANCHER, 1 - PENALITE_PAR_ERREUR * $erreurs);
+    $penalite = estQcm($enigme) ? PENALITE_QCM : PENALITE_PAR_ERREUR;
+    $coefficient = max(POINTS_PLANCHER, 1 - $penalite * $erreurs);
     return max(1, (int) round($points * $coefficient));
 }
 
 /** Nombre d'essais autorisés pour une énigme. */
 function essaisMaximum(array $enigme): int
 {
+    if (estQcm($enigme)) {
+        return ESSAIS_MAX_QCM;
+    }
     return $enigme['type'] === 'date' ? ESSAIS_MAX_DATE : ESSAIS_MAX_TEXTE;
 }
 

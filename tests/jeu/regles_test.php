@@ -60,5 +60,28 @@ verifier('« ab » trop court',                       !pseudoValide('ab'));
 verifier('« <script> » refusé',                     !pseudoValide('<script>'));
 verifier('espace au début refusé',                  !pseudoValide(' Léa'));
 
+echo "Quiz à choix multiples\n";
+$qcm = ['type' => 'photo', 'niveau' => 'moyen', 'reponse' => 'Le théâtre Graslin', 'reponses_acceptees' => '',
+        'choix' => json_encode(['Le théâtre Graslin', 'Le Grand-Théâtre de Bordeaux', 'L’opéra de Rennes', 'Le théâtre du Capitole'])];
+$qcmDate = ['type' => 'date', 'niveau' => 'moyen', 'reponse' => '1598', 'reponses_acceptees' => '',
+            'choix' => json_encode(['1598', '1572', '1685', '1610'])];
+verifier('énigme avec choix = quiz',                estQcm($qcm) && !estQcm($moulin));
+verifier('bonne proposition acceptée',              verifierReponse($qcm, 'Le théâtre Graslin')['correct']);
+verifier('mauvaise proposition refusée',            !verifierReponse($qcm, 'L’opéra de Rennes')['correct']);
+verifier('pas de tolérance de faute en quiz',       !verifierReponse($qcm, 'theatre Graslinn')['correct']);
+verifier('réponse hors propositions détectée',      !propositionValide($qcm, 'La tour LU') && propositionValide($qcm, 'le theatre graslin'));
+verifier('2 essais en quiz',                        essaisMaximum($qcm) === 2);
+verifier('quiz : 2e chance = moitié des points',    pointsGagnes($qcm, 1, false) === 10 && pointsGagnes($qcm, 0, false) === 20);
+verifier('quiz de date : 1598 correct',             verifierReponse($qcmDate, '1598')['correct']);
+verifier('quiz de date : 1589 refusé',              !verifierReponse($qcmDate, '1589')['correct']);
+$m1 = propositionsMelangees($qcm, 7);
+verifier('mélange stable pour un même joueur',      $m1 === propositionsMelangees($qcm, 7));
+verifier('mélange : mêmes 4 propositions',          count($m1) === 4 && !array_diff(propositions($qcm), $m1));
+$positions = [];
+foreach (range(1, 40) as $joueur) {
+    $positions[array_search('Le théâtre Graslin', propositionsMelangees($qcm, $joueur), true)] = true;
+}
+verifier('la bonne réponse change de place',        count($positions) >= 3);
+
 echo "\n$reussis réussi(s), $echecs échec(s)\n";
 exit($echecs > 0 ? 1 : 0);

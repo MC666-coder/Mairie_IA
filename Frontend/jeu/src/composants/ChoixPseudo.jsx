@@ -53,7 +53,7 @@ export default function ChoixPseudo({ agir, nombreEnigmes, erreurServeur }) {
         <label htmlFor="pseudo-depart" className="mt-6 text-sm font-semibold text-slate-800">Votre pseudonyme</label>
         <input id="pseudo-depart" value={pseudo} onChange={(e) => { setPseudo(e.target.value); setErreur(''); }}
                minLength={3} maxLength={20} required autoComplete="off" autoFocus
-               placeholder="Ex. : Moulin_85" aria-describedby="aide-pseudo"
+               placeholder="Ex. : Nantais_44" aria-describedby="aide-pseudo"
                className="mt-1.5 rounded-full border border-slate-300 bg-white px-5 py-3 text-base text-slate-900 outline-none transition focus:border-[#003b8e] focus:ring-4 focus:ring-[#003b8e]/15" />
         <p id="aide-pseudo" className="m-0 mt-1.5 text-xs text-slate-500">
           3 à 20 caractères : lettres, chiffres, espace, point ou tiret. N’utilisez pas votre vrai nom.

@@ -44,7 +44,7 @@ export default function Classement({ classement, pseudo, agir }) {
           <p className="m-0 mt-0.5 text-xs text-slate-500">Votre vrai nom n’est jamais affiché. 3 à 20 caractères.</p>
           <div className="mt-2 flex flex-col gap-2 sm:flex-row">
             <input id="pseudo-jeu" value={saisie} onChange={(e) => setSaisie(e.target.value)} minLength={3} maxLength={20} required
-                   placeholder="Ex. : Moulin_85" autoComplete="off"
+                   placeholder="Ex. : Nantais_44" autoComplete="off"
                    className="min-w-0 flex-1 rounded-full border border-slate-300 bg-white px-4 py-2.5 text-sm outline-none focus:border-[#003b8e] focus:ring-4 focus:ring-[#003b8e]/15" />
             <button type="submit" className="cursor-pointer rounded-full border-0 bg-slate-900 px-5 py-2.5 text-sm font-semibold text-white hover:bg-slate-800">
               Enregistrer

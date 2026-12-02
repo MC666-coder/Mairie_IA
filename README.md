@@ -68,7 +68,7 @@ L'IA y est un **assistant, jamais un décideur** : elle propose, l'humain valide
 - Badge « Nouveau message de la mairie » et notification par email (sans le contenu du message)
 - Agenda municipal (FullCalendar) et page de détail des événements
 - **Recherche de services** qui comprend les synonymes et les phrases du quotidien
-- **Jeu d'énigmes du patrimoine** (React) : devinettes, photos à reconnaître, dates à retrouver ; indices, explication après chaque énigme, progression enregistrée et **classement de la commune par pseudonyme** (jamais le vrai nom)
+- **Jeu du patrimoine de Nantes** (React) : quiz à 4 propositions (A à D) sur des photos de monuments (château des ducs, cathédrale, tour LU, théâtre Graslin), des personnages et l'**histoire de la ville** (des Namnètes à la traite négrière, de la Révolution aux chantiers navals) : 15 questions ; 2 essais, indice, explication après chaque question, progression enregistrée et **classement de la commune par pseudonyme** (jamais le vrai nom). Photos sous licence libre (Wikimedia Commons), auteurs crédités sous chaque photo et dans les mentions légales
 - Newsletter avec mention RGPD
 
 ### Portail agent
@@ -270,13 +270,13 @@ Côté agent, connectez-vous avec le **compte agent de démonstration**, ouvrez 
 
 ### Jouez au jeu d'énigmes
 
-Une fois connecté comme citoyen, ouvrez **Énigmes** dans le menu : choisissez un pseudonyme, résolvez les énigmes du parcours, demandez un indice si besoin et regardez votre place dans le classement. Vous pouvez quitter et reprendre à la même énigme.
+Une fois connecté comme citoyen, ouvrez **Énigmes** dans le menu : choisissez un pseudonyme, choisissez la bonne réponse parmi les 4 propositions de chaque question (2 essais), demandez un indice si besoin et regardez votre place dans le classement. Vous pouvez quitter et reprendre à la même énigme.
 
 ### Tests automatisés
 
 Pour les profils techniques :
 - **Assistant agent :** 13 scénarios fictifs (demande ambiguë, manipulation, urgence sociale, données personnelles, hors sujet…) avec une grille de notation par critère : `php tests/ia/comparer_ia.php --fournisseurs=gemini`
-- **Jeu d'énigmes :** 26 tests des règles (points, indices, pseudonymes refusés…) : `php tests/jeu/regles_test.php`
+- **Jeu d'énigmes :** 38 tests des règles (points, indices, quiz à choix multiples, pseudonymes refusés…) : `php tests/jeu/regles_test.php`
 
 ---
 
