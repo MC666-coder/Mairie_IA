@@ -27,7 +27,7 @@ $valeur = fn(string $cle): string => (string) ($saisie[$cle] ?? '');
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Inscription Citoyen - Commune de L’Aiguillon-sur-Vie</title>
+    <title>Inscription Citoyen - Mairie de <?= nomCommune() ?></title>
     <link rel="stylesheet" href="assets/css/style.css?v=<?= @filemtime(__DIR__ . '/assets/css/style.css') ?>"/>
     <?= feuillesGabarit() ?>
 

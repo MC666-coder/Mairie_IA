@@ -46,7 +46,7 @@ $limites = [
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Accessibilité - Commune de <?= e(NOM_COMMUNE) ?></title>
+    <title>Accessibilité - Mairie de <?= e(NOM_COMMUNE) ?></title>
     <link rel="stylesheet" href="assets/css/style.css?v=<?= @filemtime(__DIR__ . '/assets/css/style.css') ?>">
     <?= feuillesGabarit() ?>
     <meta http-equiv="Content-Security-Policy"

@@ -22,7 +22,7 @@ $lienConnexion = 'connexion_citoyen.php?retour=' . rawurlencode(PAGE_ASSISTANT);
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Assistant municipal - Commune de L’Aiguillon-sur-Vie</title>
+    <title>Assistant municipal - Mairie de <?= nomCommune() ?></title>
     <link rel="stylesheet" href="assets/css/style.css?v=<?= @filemtime(__DIR__ . '/assets/css/style.css') ?>">
     <?= feuillesGabarit() ?>
 </head>

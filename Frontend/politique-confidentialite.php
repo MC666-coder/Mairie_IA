@@ -63,7 +63,7 @@ $traitements = [
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Politique de confidentialité - Commune de <?= e(NOM_COMMUNE) ?></title>
+    <title>Politique de confidentialité - Mairie de <?= e(NOM_COMMUNE) ?></title>
     <link rel="stylesheet" href="assets/css/style.css?v=<?= @filemtime(__DIR__ . '/assets/css/style.css') ?>">
     <?= feuillesGabarit() ?>
     <meta http-equiv="Content-Security-Policy"

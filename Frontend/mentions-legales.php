@@ -36,7 +36,7 @@ $credits = [
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Mentions légales - Commune de <?= e(NOM_COMMUNE) ?></title>
+    <title>Mentions légales - Mairie de <?= e(NOM_COMMUNE) ?></title>
     <link rel="stylesheet" href="assets/css/style.css?v=<?= @filemtime(__DIR__ . '/assets/css/style.css') ?>">
     <?= feuillesGabarit() ?>
     <meta http-equiv="Content-Security-Policy"
@@ -58,6 +58,14 @@ $credits = [
             </div>
 
             <section class="rounded-3xl bg-white p-5 shadow-sm ring-1 ring-slate-900/5 sm:p-7">
+                <!-- Le site porte le nom d'une vraie ville : il doit dire clairement qu'il n'est pas officiel -->
+                <p class="m-0 mb-6 rounded-2xl bg-amber-50 p-4 text-sm leading-relaxed text-amber-900 ring-1 ring-amber-600/20">
+                    <strong>Site de démonstration.</strong> Ce site est un projet de démonstration : il n’est pas le site officiel
+                    de la ville de <?= e(NOM_COMMUNE) ?> et n’est affilié ni à sa mairie ni à ses services.
+                    Les coordonnées, actualités et événements affichés sont fictifs.
+                    Pour vos démarches officielles, adressez-vous directement à votre mairie.
+                </p>
+
                 <h2 class="m-0 text-lg font-bold text-slate-900">Éditeur du site</h2>
                 <p class="mt-2 text-sm leading-relaxed text-slate-700">
                     <strong>Mairie de <?= e(NOM_COMMUNE) ?></strong><br>

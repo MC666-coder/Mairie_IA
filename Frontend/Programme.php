@@ -13,7 +13,7 @@ if (isset($_SESSION['programme_vu']) && $_SESSION['programme_vu'] === true) {
 <html lang="fr">
 <head>
     <meta charset="UTF-8">
-    <title>Accueil - L’Aiguillon-sur-Vie</title>
+    <title>Accueil - Mairie de <?= nomCommune() ?></title>
     <link rel="stylesheet" href="assets/css/style.css?v=<?= @filemtime(__DIR__ . '/assets/css/style.css') ?>">
     <?= feuillesGabarit() ?>
 </head>
@@ -26,7 +26,7 @@ if (isset($_SESSION['programme_vu']) && $_SESSION['programme_vu'] === true) {
     <!-- CONTENU PRINCIPAL -->
     <main id="content_portail_citoyen">
 
-        <h1><?= icone('mairie') ?> Bienvenue sur le site de L’Aiguillon-sur-Vie</h1>
+        <h1><?= icone('mairie') ?> Bienvenue sur le site de <?= nomCommune() ?></h1>
 
         <p>
             Explorez les services municipaux, découvrez les projets de la commune et profitez de nos outils numériques pour faciliter vos démarches.

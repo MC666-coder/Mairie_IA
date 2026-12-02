@@ -36,7 +36,7 @@ $versionJeu = @filemtime(__DIR__ . '/assets/jeu/jeu.js');
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Énigmes du patrimoine - Commune de L’Aiguillon-sur-Vie</title>
+    <title>Énigmes du patrimoine - Mairie de <?= nomCommune() ?></title>
     <!-- Jeton anti-CSRF lu par l'application (en-tête X-CSRF-Token) -->
     <meta name="csrf-token" content="<?= htmlspecialchars(jeton_csrf(), ENT_QUOTES, 'UTF-8') ?>">
     <link rel="stylesheet" href="assets/css/style.css?v=<?= @filemtime(__DIR__ . '/assets/css/style.css') ?>">

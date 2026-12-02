@@ -31,7 +31,7 @@ curl_setopt_array($ch, [
     CURLOPT_SSL_VERIFYPEER => true,
     CURLOPT_SSL_VERIFYHOST => 2,
     CURLOPT_TIMEOUT => 5,
-    CURLOPT_USERAGENT => 'Mairie-LAiguillon-sur-Vie/1.0'
+    CURLOPT_USERAGENT => 'Site-mairie/1.0'
 ]);
 $weatherResponse = curl_exec($ch);
 $curlError = curl_error($ch);
@@ -78,7 +78,7 @@ $weatherIcon = $weatherIcons[$weatherCode] ?? "🌡️";
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Page d'accueil - Commune de L’Aiguillon-sur-Vie</title>
+    <title>Page d'accueil - Mairie de <?= nomCommune() ?></title>
     <link rel="stylesheet" href="assets/css/style.css?v=<?= @filemtime(__DIR__ . '/assets/css/style.css') ?>">
     <?= feuillesGabarit() ?>
 
@@ -180,7 +180,7 @@ $weatherIcon = $weatherIcons[$weatherCode] ?? "🌡️";
         <section class="hero-banner">
             <div class="hero-overlay"></div>
             <div class="hero-content">
-                <h1>Mairie de L’Aiguillon-sur-Vie</h1>
+                <h1>Mairie de <?= nomCommune() ?></h1>
                 <p>Un service public moderne, proche de vous.</p>
                 <a href="Services.php" class="hero-btn">Découvrir les services</a>
             </div>
@@ -191,7 +191,7 @@ $weatherIcon = $weatherIcons[$weatherCode] ?? "🌡️";
 
             <!-- INTRO -->
             <section class="intro-section">
-                <h2>Bienvenue sur le site officiel de la commune</h2>
+                <h2>Bienvenue sur le site de la mairie</h2>
                 <p>
                     Retrouvez les services municipaux, suivez les actualités locales et accédez à vos démarches en ligne.
                     Notre assistant intelligent est disponible pour vous accompagner à tout moment.

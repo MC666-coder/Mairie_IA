@@ -81,7 +81,7 @@ function e(?string $texte): string
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Actualités - Commune de L’Aiguillon-sur-Vie</title>
+    <title>Actualités - Mairie de <?= nomCommune() ?></title>
     <link rel="stylesheet" href="assets/css/style.css?v=<?= @filemtime(__DIR__ . '/assets/css/style.css') ?>">
     <?= feuillesGabarit() ?>
 

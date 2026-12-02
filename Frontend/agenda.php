@@ -41,7 +41,7 @@ function partiesDate(string $date): array
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Agenda municipal - Commune de L’Aiguillon-sur-Vie</title>
+    <title>Agenda municipal - Mairie de <?= nomCommune() ?></title>
 
     <link rel="stylesheet" href="assets/css/style.css?v=<?= @filemtime(__DIR__ . '/assets/css/style.css') ?>">
     <?= feuillesGabarit() ?>

@@ -31,7 +31,7 @@ $email     = MAIRIE_EMAIL;
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>La mairie - Commune de L’Aiguillon-sur-Vie</title>
+    <title>La mairie - Mairie de <?= nomCommune() ?></title>
     <link rel="stylesheet" href="assets/css/style.css?v=<?= @filemtime(__DIR__ . '/assets/css/style.css') ?>">
     <?= feuillesGabarit() ?>
 </head>
@@ -46,7 +46,7 @@ $email     = MAIRIE_EMAIL;
             <!-- En-tête (dégradé bleu nuit) -->
             <div class="mb-6 overflow-hidden rounded-3xl bg-gradient-to-br from-[#003b8e] via-[#1e3a9e] to-indigo-600 p-6 text-left text-white shadow-lg sm:p-8">
                 <p class="m-0 text-sm font-medium text-blue-100">Votre commune</p>
-                <h1 class="m-0 mt-1 text-2xl font-extrabold tracking-tight text-white sm:text-3xl">La mairie de L’Aiguillon-sur-Vie</h1>
+                <h1 class="m-0 mt-1 text-2xl font-extrabold tracking-tight text-white sm:text-3xl">La mairie de <?= nomCommune() ?></h1>
                 <p class="m-0 mt-2 max-w-2xl text-sm text-blue-100 sm:text-base">
                     Le centre administratif de notre commune, au service des habitants :
                     état civil, urbanisme, aide sociale, écoles et bien plus encore.

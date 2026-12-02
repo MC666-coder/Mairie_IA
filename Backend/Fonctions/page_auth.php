@@ -21,7 +21,7 @@ function debutPageAuth(string $titreOnglet, string $titreBandeau, string $sousTi
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title><?= $e($titreOnglet) ?> - Commune de L’Aiguillon-sur-Vie</title>
+    <title><?= $e($titreOnglet) ?> - Mairie de <?= nomCommune() ?></title>
     <link rel="stylesheet" href="<?= $e($css) ?>"/>
     <?= feuillesGabarit() ?>
     <meta name="referrer" content="no-referrer">

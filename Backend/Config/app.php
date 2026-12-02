@@ -21,9 +21,9 @@ define('NOM_COMMUNE',    $_ENV['NOM_COMMUNE'] ?? 'Ma Commune');
 
 // Coordonnées affichées au public (pages « La mairie » et « Contacts »).
 // Valeurs fictives par défaut : à renseigner dans .env.
-define('MAIRIE_TELEPHONE', $_ENV['MAIRIE_TELEPHONE'] ?? '02 51 00 00 00');
+define('MAIRIE_TELEPHONE', $_ENV['MAIRIE_TELEPHONE'] ?? '02 40 00 00 00');
 define('MAIRIE_EMAIL',     $_ENV['MAIRIE_EMAIL'] ?? 'contact@mairie-exemple.fr');
-define('MAIRIE_ADRESSE',   $_ENV['MAIRIE_ADRESSE'] ?? 'Place de la Mairie, 85220 L’Aiguillon-sur-Vie');
+define('MAIRIE_ADRESSE',   $_ENV['MAIRIE_ADRESSE'] ?? 'Hôtel de Ville, 44000 Nantes');
 // Contact du référent RGPD / DPO (politique de confidentialité) : par défaut, l'e-mail de la mairie
 define('DPO_EMAIL',        $_ENV['DPO_EMAIL'] ?? MAIRIE_EMAIL);
 
