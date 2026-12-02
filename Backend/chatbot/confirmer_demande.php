@@ -23,7 +23,9 @@ function repondre(array $donnees, int $code = 200): never
     exit;
 }
 
-if (!isset($_SESSION['citoyen_id'])) {
+require_once __DIR__ . '/../Fonctions/session_citoyen.php';
+// Compte supprimé ou anonymisé (RGPD) : refusé comme une session expirée
+if (!isset($_SESSION['citoyen_id']) || !compteCitoyenToujoursActif()) {
     repondre(['success' => false, 'message' => 'Vous devez être connecté.'], 401);
 }
 if ($_SERVER['REQUEST_METHOD'] !== 'POST') {

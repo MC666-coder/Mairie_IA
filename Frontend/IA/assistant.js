@@ -155,12 +155,20 @@ document.addEventListener("DOMContentLoaded", () => {
             action: "free_prompt"
         };
 
+        // Jeton anti-CSRF : posé par le serveur sur le bouton de l'assistant (ou dans la page)
+        const jeton = document.getElementById("ia-agent-button")?.dataset.csrf
+            || document.querySelector('meta[name="csrf-token"]')?.content || "";
+
         let res;
         try {
             res = await fetch("../Backend/Agent_API/chat_agent.php", {
                 method: "POST",
                 credentials: "include",
-                headers: { "Content-Type": "application/json" },
+                headers: {
+                    "Content-Type": "application/json",
+                    "X-CSRF-Token": jeton,
+                    "X-Requested-With": "XMLHttpRequest" // erreurs renvoyées en JSON
+                },
                 body: JSON.stringify(payload)
             });
         } catch (e) {
@@ -187,8 +195,9 @@ document.addEventListener("DOMContentLoaded", () => {
 
         loader.classList.add("hidden");
 
-        if (data.error) {
-            afficherErreur(data.error);
+        // Erreur de l'assistant ({error}) ou refus du serveur ({success:false, message} : session, jeton…)
+        if (data.error || data.success === false) {
+            afficherErreur(data.error || data.message || "La demande a été refusée.");
             unlockInput();
             return;
         }

@@ -193,10 +193,12 @@ function finPageAgent(bool $avecAssistant = true): string
 function assistantAgent(): string
 {
     $icone = 'icone'; // appelable dans le bloc de texte : {$icone('fermer')}
+    // Jeton CSRF envoyé par assistant.js (en-tête X-CSRF-Token) et vérifié par chat_agent.php
+    $jeton = eAgent(jeton_csrf());
 
     return <<<HTML
 <!-- ASSISTANT IA AGENT -->
-<button type="button" id="ia-agent-button" aria-label="Ouvrir l’assistant IA" aria-controls="ia-agent-window"
+<button type="button" id="ia-agent-button" aria-label="Ouvrir l’assistant IA" aria-controls="ia-agent-window" data-csrf="{$jeton}"
         class="bouton-robot group fixed right-6 bottom-6 z-50 grid size-14 cursor-pointer place-items-center rounded-full bg-gradient-to-br from-marque-500 to-marque-700 text-white shadow-lg shadow-marque-900/30 transition hover:scale-105">
     <span class="robot-tete grid">
         <svg class="robot" width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"

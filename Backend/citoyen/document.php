@@ -11,7 +11,9 @@
 session_start();
 require_once __DIR__ . '/../Config/db.php';
 
-if (!isset($_SESSION['citoyen_id'])) {
+require_once __DIR__ . '/../Fonctions/session_citoyen.php';
+// Compte supprimé ou anonymisé (RGPD) : refusé comme une session expirée
+if (!isset($_SESSION['citoyen_id']) || !compteCitoyenToujoursActif()) {
     http_response_code(401);
     exit('Vous devez être connecté.');
 }

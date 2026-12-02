@@ -17,7 +17,9 @@ header('X-Content-Type-Options: nosniff');
 require_once __DIR__ . '/../Config/db.php';
 require_once __DIR__ . '/../Fonctions/tableau_citoyen.php';
 
-if (!isset($_SESSION['citoyen_id'])) {
+require_once __DIR__ . '/../Fonctions/session_citoyen.php';
+// Compte supprimé ou anonymisé (RGPD) : refusé comme une session expirée
+if (!isset($_SESSION['citoyen_id']) || !compteCitoyenToujoursActif()) {
     http_response_code(401);
     echo json_encode(['message' => 'Session expirée, veuillez vous reconnecter.']);
     exit;

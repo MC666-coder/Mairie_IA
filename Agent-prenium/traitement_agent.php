@@ -91,9 +91,37 @@ if ($fonction !== $cible['role'])                   { $changements[] = 'fonction
 if ($profil !== $cible['niveau_acces'])             { $changements[] = "profil {$cible['niveau_acces']} -> $profil"; }
 if ($serviceId !== (int) $cible['service_id'])      { $changements[] = 'service'; }
 if ($statut !== $cible['statut'])                   { $changements[] = "compte $statut"; }
+/* ---------------------------------------------------------
+   4) Agent désactivé : ses demandes en cours redeviennent « non assignées »
+      (elles ne restent pas bloquées au nom d'un agent qui est parti) ;
+      son responsable de service les réattribue. Trace dans l'historique.
+--------------------------------------------------------- */
+$liberees = 0;
+if ($statut === 'inactif' && $cible['statut'] === 'actif') {
+    require_once __DIR__ . '/../Backend/Fonctions/historique_demande.php'; // journaliserAction()
+    $stmt = $pdo->prepare("SELECT id FROM demandes WHERE agent_id = ? AND statut NOT IN ('resolue', 'cloturee')");
+    $stmt->execute([$id]);
+    $enCours = $stmt->fetchAll(PDO::FETCH_COLUMN);
+    if ($enCours) {
+        $marques = implode(',', array_fill(0, count($enCours), '?'));
+        $pdo->prepare("UPDATE demandes SET agent_id = NULL, date_mise_a_jour = NOW() WHERE id IN ($marques)")
+            ->execute(array_map('intval', $enCours));
+        foreach ($enCours as $demandeId) {
+            journaliserAction($pdo, (int) $demandeId, $admin_id, 'Désassignation',
+                'L’agent assigné a été désactivé : demande à réattribuer.');
+        }
+        $liberees = count($enCours);
+        $changements[] = "$liberees demande(s) désassignée(s)";
+    }
+}
+
 if ($changements) {
     journal_securite('droits_agents.log',
         "Agent #$id modifié par l'agent #$admin_id : " . implode(', ', $changements));
 }
 
-retourAgent('gestion_agents.php', $changements ? 'Agent mis à jour.' : 'Aucun changement.');
+$texte = $changements ? 'Agent mis à jour.' : 'Aucun changement.';
+if ($liberees > 0) {
+    $texte .= " $liberees demande(s) en cours sont repassées « non assignées » : son responsable de service doit les réattribuer.";
+}
+retourAgent('gestion_agents.php', $texte);

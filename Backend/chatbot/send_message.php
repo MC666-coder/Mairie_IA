@@ -44,7 +44,9 @@ function libellesIA(mixed $source, array $cles): array
 }
 
 /* 1. Citoyen connecté + POST + jeton CSRF */
-if (!isset($_SESSION['citoyen_id'])) {
+require_once __DIR__ . '/../Fonctions/session_citoyen.php';
+// Compte supprimé ou anonymisé (RGPD) : refusé comme une session expirée
+if (!isset($_SESSION['citoyen_id']) || !compteCitoyenToujoursActif()) {
     repondre(['response' => "Vous devez être connecté pour utiliser l'assistant."], 401);
 }
 if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
