@@ -15,6 +15,7 @@ require_once __DIR__ . '/icones.php';
 require_once __DIR__ . '/horaires_mairie.php';
 require_once __DIR__ . '/travaux_publics.php';
 require_once __DIR__ . '/evenements_publics.php';
+require_once __DIR__ . '/actualites.php';
 
 const BANDEAU_CHANTIERS_MAX   = 4;
 const BANDEAU_EVENEMENTS_MAX  = 3;
@@ -101,7 +102,7 @@ function messagesBandeau(PDO $pdo, array $chantiers, ?DateTimeImmutable $mainten
     // 4) Les dernières actualités publiées
     try {
         $stmt = $pdo->prepare("SELECT id, titre FROM news
-                               WHERE statut = 'publie' AND date_publication <= NOW()
+                               WHERE " . CONDITION_ACTUALITE_PUBLIQUE . "
                                  AND date_publication >= NOW() - INTERVAL ? DAY
                                ORDER BY date_publication DESC LIMIT " . BANDEAU_ACTUS_MAX);
         $stmt->execute([BANDEAU_ACTUS_JOURS]);

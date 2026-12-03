@@ -23,6 +23,7 @@ const MENU_AGENT = [
     'tableau'    => ['dashboard_agent.php',    'Tableau de bord',      'tableau',         []],
     'demandes'   => ['gestion_demandes.php',   'Gestion des demandes', 'boite-reception', ['voir_toutes_demandes', 'voir_demandes_service', 'voir_demandes_a_orienter']],
     'evenements' => ['gestion_evenements.php', 'Agenda municipal',     'calendrier',      ['proposer_evenement']],
+    'actualites' => ['gestion_actualites.php', 'Actualités',           'megaphone',       ['publier_actualites']],
     'travaux'    => ['gestion_travaux.php',    'Travaux',              'cone',            ['gerer_travaux', 'gerer_travaux_voirie']],
     'agents'     => ['gestion_agents.php',     'Agents et droits',     'groupe',          ['gerer_agents']],
     'rgpd'       => ['donnees_personnelles.php', 'Données personnelles', 'cadenas',       ['rgpd']],

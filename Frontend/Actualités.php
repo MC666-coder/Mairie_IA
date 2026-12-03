@@ -2,29 +2,23 @@
 require_once __DIR__ . '/../Backend/Config/db.php';
 require_once __DIR__ . '/../Backend/Fonctions/gabarit_public.php';
 require_once __DIR__ . '/../Backend/Fonctions/icones.php';
+require_once __DIR__ . '/../Backend/Fonctions/actualites.php'; // règle de visibilité, photos, dates
 
 /* ---------------------------------------
-   Pagination : la 1re page montre l'actualité « À la une »
-   puis une grille ; les pages suivantes, seulement la grille.
+   Pagination : la 1re page montre l'actualité « À la une » (choisie par
+   la mairie, sinon la plus récente) puis une grille ; les pages suivantes,
+   seulement la grille. Les actualités programmées n'apparaissent qu'à leur date.
 ---------------------------------------- */
 const ACTUS_PAR_PAGE = 9;
 
 $page = filter_input(INPUT_GET, 'page', FILTER_VALIDATE_INT, ['options' => ['min_range' => 1]]) ?: 1;
 
 try {
-    $total = (int) $pdo->query("SELECT COUNT(*) FROM news WHERE statut = 'publie'")->fetchColumn();
+    $total = (int) $pdo->query("SELECT COUNT(*) FROM news WHERE " . CONDITION_ACTUALITE_PUBLIQUE)->fetchColumn();
     $nbPages = max(1, (int) ceil($total / ACTUS_PAR_PAGE));
     $page = min($page, $nbPages); // page trop grande : dernière page
 
-    $stmt = $pdo->prepare("SELECT id, titre, resume, image, date_publication
-                           FROM news
-                           WHERE statut = 'publie'
-                           ORDER BY date_publication DESC, id DESC
-                           LIMIT ? OFFSET ?");
-    $stmt->bindValue(1, ACTUS_PAR_PAGE, PDO::PARAM_INT);
-    $stmt->bindValue(2, ($page - 1) * ACTUS_PAR_PAGE, PDO::PARAM_INT);
-    $stmt->execute();
-    $actualites = $stmt->fetchAll(PDO::FETCH_ASSOC);
+    $actualites = actualitesPubliques($pdo, ACTUS_PAR_PAGE, ($page - 1) * ACTUS_PAR_PAGE, true);
 } catch (PDOException $e) {
     error_log('Actualités : lecture impossible');
     $total = 0;
@@ -32,34 +26,11 @@ try {
     $actualites = [];
 }
 
-// « À la une » : la plus récente, seulement sur la 1re page
+// « À la une » : en tête de la 1re page (actualitesPubliques la met en premier)
 $aLaUne = ($page === 1 && $actualites) ? array_shift($actualites) : null;
 
-/**
- * Adresse de l'image d'une actualité, ou null si elle n'existe pas
- * (nom vérifié par liste blanche de caractères : pas de « ../ » possible).
- */
-function imageActualite(?string $nom): ?string
-{
-    if (!$nom || !preg_match('/^[a-zA-Z0-9._-]+\.(jpe?g|png|webp)$/i', $nom)) {
-        return null;
-    }
-    return is_file(__DIR__ . '/uploads/' . $nom) ? 'uploads/' . rawurlencode($nom) : null;
-}
-
-/** « 20 novembre 2026 » */
-function dateActualite(?string $date): string
-{
-    if (!$date) {
-        return '';
-    }
-    $mois = ['', 'janvier', 'février', 'mars', 'avril', 'mai', 'juin', 'juillet',
-             'août', 'septembre', 'octobre', 'novembre', 'décembre'];
-    $t = strtotime($date);
-    return date('j', $t) . ' ' . $mois[(int) date('n', $t)] . ' ' . date('Y', $t);
-}
-
-/** Visuel d'une actualité : la photo, ou un dégradé avec une icône si elle n'en a pas. */
+/** Visuel d'une actualité : la photo, ou un dégradé avec une icône si elle n'en a pas.
+    La photo est décorative ici (le titre est juste à côté) : alt vide. */
 function visuelActualite(array $actu, string $classes): string
 {
     $image = imageActualite($actu['image'] ?? null);

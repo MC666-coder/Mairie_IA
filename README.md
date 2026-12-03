@@ -80,6 +80,7 @@ L'IA y est un **assistant, jamais un décideur** : elle propose, l'humain valide
 - **Historique des actions** et **notes internes** avec filtres (type, 24 h, semaine, archive par mois)
 - **Conversation avec le citoyen** : seul l'agent assigné à la demande peut écrire ; envoi de documents au citoyen
 - **Documents du dossier** classés en trois cases : reçus du citoyen, envoyés au citoyen, internes à la mairie
+- **Actualités** : écrire, programmer (date future), mettre « À la une », retirer ou supprimer une actualité, avec photo **vérifiée et réencodée par le serveur** (données cachées comme la position GPS supprimées), description de la photo obligatoire pour l'accessibilité et crédit photo ; aperçu avant publication ; réservé à l'administrateur, à la direction et à la communication
 - **Travaux** : saisie des chantiers sur la carte (position, rayon, dates), lignes Naolib touchées (déviée, interrompue, conseillée), **déviation dessinée point par point**, arrêts non desservis cochés ; réservé à l'administrateur, à la direction et au service « Voirie et travaux »
 - Création des comptes agents par un administrateur, avec aperçu et activation par email
 - **Assistant IA agent** : analyse des demandes ambiguës, orientation vers le bon service (14 services), proposition de transfert **validée par l'agent**, rédaction de messages

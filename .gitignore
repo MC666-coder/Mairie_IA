@@ -20,6 +20,8 @@ Agent-prenium/logs/
 # Fichiers uploadés par les utilisateurs
 Backend/uploads/demandes/*
 !Backend/uploads/demandes/.htaccess
+Frontend/uploads/actualites/*
+!Frontend/uploads/actualites/.htaccess
 
 # Système et IDE
 .DS_Store

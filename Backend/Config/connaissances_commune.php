@@ -80,8 +80,9 @@ function connaissancesCommune(PDO $pdo): string
     }
 
     // Dernières actualités
+    // Publiées ET date passée : une actualité programmée n'est pas encore connue de l'IA
     $news = $lire("SELECT titre, resume, date_publication FROM news
-                   WHERE statut = 'publie' ORDER BY date_publication DESC LIMIT 5");
+                   WHERE statut = 'publie' AND date_publication <= NOW() ORDER BY date_publication DESC LIMIT 5");
     if ($news) {
         $texte = "DERNIÈRES ACTUALITÉS\n";
         foreach ($news as $n) {
