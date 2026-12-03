@@ -1,5 +1,6 @@
 <?php
 require_once __DIR__ . '/icones.php';
+require_once __DIR__ . '/notifications_citoyen.php';
 /* =========================================================
    Tableau de bord citoyen : données + gabarits HTML
    ---------------------------------------------------------
@@ -36,7 +37,7 @@ function echapper(?string $texte, string $defaut = 'non renseigné'): string
 /**
  * Statistiques et demandes du citoyen connecté (uniquement les siennes).
  *
- * @return array{stats: array<string,int>, demandes: list<array>}
+ * @return array{stats: array<string,int>, demandes: list<array>, notifications: list<array>, non_lues: int}
  */
 function donneesTableauCitoyen(PDO $pdo, int $citoyenId): array
 {
@@ -65,8 +66,14 @@ function donneesTableauCitoyen(PDO $pdo, int $citoyenId): array
         ORDER BY d.created_at DESC, d.id DESC
     ");
     $stmt->execute([$citoyenId]);
+    $demandes = $stmt->fetchAll(PDO::FETCH_ASSOC);
 
-    return ['stats' => $stats, 'demandes' => $stmt->fetchAll(PDO::FETCH_ASSOC)];
+    return [
+        'stats'         => $stats,
+        'demandes'      => $demandes,
+        'notifications' => notificationsCitoyen($pdo, $citoyenId),
+        'non_lues'      => nombreNotificationsNonLues($pdo, $citoyenId),
+    ];
 }
 
 /**
@@ -204,4 +211,22 @@ function htmlDemandesCitoyen(array $demandes): string
             . '</article>';
     }
     return $html;
+}
+
+/** Bloc « Notifications » du tableau de bord ('' s'il n'y en a aucune). */
+function htmlBlocNotifications(array $notifications, int $nonLues): string
+{
+    if (!$notifications) {
+        return '';
+    }
+    $titre = $nonLues > 0
+        ? ($nonLues > 1 ? $nonLues . ' nouvelles notifications' : '1 nouvelle notification')
+        : 'Notifications';
+    $bouton = $nonLues > 0
+        ? '<button type="button" id="tout-lu" class="cursor-pointer rounded-full border-0 bg-transparent px-3 py-1.5 text-sm font-semibold text-[#003b8e] transition hover:bg-[#e6eef9]">Tout marquer comme lu</button>'
+        : '';
+    return '<div class="mb-3 flex items-center justify-between gap-3">'
+        . '<h2 id="titre-notifications" class="m-0 flex items-center gap-2 text-lg font-bold text-slate-900">' . icone('cloche') . echapper($titre) . '</h2>'
+        . $bouton . '</div>'
+        . htmlNotificationsCitoyen($notifications);
 }

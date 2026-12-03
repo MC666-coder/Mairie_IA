@@ -16,6 +16,7 @@ document.addEventListener("DOMContentLoaded", () => {
     const stats = document.getElementById("stats-citoyen");
     const liste = document.getElementById("liste-demandes");
     const annonce = document.getElementById("annonce-tableau");
+    const blocNotifications = document.getElementById("notifications");
     if (!stats || !liste) {
         return;
     }
@@ -56,6 +57,7 @@ document.addEventListener("DOMContentLoaded", () => {
             const anciensIds = idsAffiches();
             stats.innerHTML = data.stats;         // HTML échappé côté serveur
             liste.innerHTML = data.demandes;
+            afficherNotifications(data.notifications, data.non_lues);
             liste.dataset.signature = data.signature;
 
             // Mise en évidence des demandes apparues depuis le dernier affichage
@@ -72,6 +74,49 @@ document.addEventListener("DOMContentLoaded", () => {
             enCours = false;
         }
     }
+
+    /* Notifications : bloc du tableau de bord + compteur de la cloche (HTML échappé côté serveur) */
+    function afficherNotifications(html, nonLues) {
+        if (blocNotifications && typeof html === "string") {
+            blocNotifications.innerHTML = html;
+            blocNotifications.hidden = html === "";
+        }
+        const compteur = document.getElementById("compteur-notifications");
+        const cloche = document.getElementById("cloche-notifications");
+        if (compteur && typeof nonLues === "number") {
+            compteur.textContent = nonLues > 9 ? "9+" : String(nonLues);
+            compteur.hidden = nonLues === 0;
+            const libelle = nonLues > 1 ? `${nonLues} notifications non lues` : (nonLues === 1 ? "1 notification non lue" : "Notifications");
+            cloche?.setAttribute("aria-label", libelle);
+            cloche?.setAttribute("title", libelle);
+        }
+    }
+
+    // « Tout marquer comme lu » (le bouton est redessiné avec le bloc : délégation)
+    blocNotifications?.addEventListener("click", async (e) => {
+        const bouton = e.target.closest("#tout-lu");
+        if (!bouton) return;
+        bouton.disabled = true;
+        try {
+            const res = await fetch("../Backend/citoyen/notifications.php", {
+                method: "POST",
+                headers: {
+                    "Accept": "application/json",
+                    "X-CSRF-Token": document.querySelector('meta[name="csrf-token"]')?.content || ""
+                },
+                credentials: "same-origin"
+            });
+            const data = await res.json();
+            if (res.ok && data.succes) {
+                afficherNotifications(data.notifications, data.non_lues);
+                annoncer("Toutes les notifications sont marquées comme lues.");
+            } else {
+                bouton.disabled = false;
+            }
+        } catch (err) {
+            bouton.disabled = false;
+        }
+    });
 
     function idsAffiches() {
         return new Set([...liste.querySelectorAll(".carte-demande[data-id]")].map(c => Number(c.dataset.id)));

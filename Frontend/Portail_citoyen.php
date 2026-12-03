@@ -136,6 +136,12 @@ $tableau = donneesTableauCitoyen($pdo, $citoyenId);
             </div>
         <?php endif; ?>
 
+        <!-- NOTIFICATIONS : statut changé, demande transmise, nouveau message (notifications_citoyen.php) -->
+        <section id="notifications" class="mb-8 text-left" aria-labelledby="titre-notifications"
+                 <?= $tableau['notifications'] ? '' : 'hidden' ?>>
+            <?= htmlBlocNotifications($tableau['notifications'], $tableau['non_lues']) ?>
+        </section>
+
         <!-- STATISTIQUES (mises à jour automatiquement par tableau_citoyen.js) -->
         <section id="stats-citoyen" class="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4" aria-label="Vos demandes en chiffres">
             <?= htmlStatsCitoyen($tableau['stats']) ?>

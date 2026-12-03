@@ -56,5 +56,7 @@ echo json_encode([
     'stats'       => htmlStatsCitoyen($donnees['stats']),
     'demandes'    => htmlDemandesCitoyen($donnees['demandes']),
     'nb_demandes' => count($donnees['demandes']),
+    'notifications' => htmlBlocNotifications($donnees['notifications'], $donnees['non_lues']),
+    'non_lues'    => $donnees['non_lues'],
     'ids'         => array_map(fn($d) => (int) $d['id'], $donnees['demandes']),
 ], JSON_UNESCAPED_UNICODE);

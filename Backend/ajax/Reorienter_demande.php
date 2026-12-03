@@ -41,6 +41,8 @@ $ancien = $stmt->fetchColumn() ?: 'aucun service';
 $pdo->prepare("UPDATE demandes SET service_id = ?, agent_id = NULL, date_mise_a_jour = NOW() WHERE id = ?")
     ->execute([$serviceId, $demandeId]);
 journaliserAction($pdo, $demandeId, $agent_id, 'Réorientation', "Du service « $ancien » vers « $nouveau »");
+require_once __DIR__ . '/../Fonctions/notifications_citoyen.php';
+notifierCitoyen($pdo, $demandeId, 'service', "Votre demande n°$demandeId a été transmise au service « $nouveau », qui va la traiter.");
 
 if (requete_ajax()) {
     header('Content-Type: application/json; charset=utf-8');

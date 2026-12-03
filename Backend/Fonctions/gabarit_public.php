@@ -198,7 +198,31 @@ function enTeteCitoyen(string $actif, array $citoyen, int $citoyenId): string
         . '<a href="logout.php" class="' . $deconnexion . '">' . icone('deconnexion') . 'Déconnexion</a>'
         . '</div></div>';
 
-    return coqueEnTete('Portail_citoyen.php', $bureau, $profil, $mobile, true);
+    return coqueEnTete('Portail_citoyen.php', $bureau, clocheNotifications($citoyenId) . $profil, $mobile, true);
+}
+
+/**
+ * Cloche de l'en-tête citoyen : nombre de notifications non lues (notifications_citoyen.php),
+ * lien vers la liste du tableau de bord. Mise à jour sans recharger par tableau_citoyen.js.
+ */
+function clocheNotifications(int $citoyenId): string
+{
+    global $pdo;
+    $nonLues = 0;
+    if ($pdo instanceof PDO) {
+        try {
+            require_once __DIR__ . '/notifications_citoyen.php';
+            $nonLues = nombreNotificationsNonLues($pdo, $citoyenId);
+        } catch (Throwable $e) {
+            error_log('cloche : notifications illisibles (migration 023 lancée ?)');
+        }
+    }
+    $libelle = $nonLues > 0 ? ($nonLues > 1 ? "$nonLues notifications non lues" : '1 notification non lue') : 'Notifications';
+    return '<a href="Portail_citoyen.php#notifications" id="cloche-notifications" aria-label="' . $libelle . '" title="' . $libelle . '"'
+        . ' class="relative grid size-10 place-items-center rounded-full border border-slate-200 bg-white text-lg text-slate-600 no-underline transition hover:border-[#003b8e] hover:text-[#003b8e]">'
+        . icone('cloche')
+        . '<span id="compteur-notifications" class="absolute -top-1 -right-1 grid min-w-5 place-items-center rounded-full bg-red-600 px-1 text-[11px] leading-5 font-bold text-white"'
+        . ($nonLues > 0 ? '' : ' hidden') . '>' . ($nonLues > 9 ? '9+' : $nonLues) . '</span></a>';
 }
 
 /** Pages « Informations légales » : clé => [page, libellé]. */

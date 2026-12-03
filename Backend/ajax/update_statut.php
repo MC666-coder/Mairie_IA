@@ -9,13 +9,7 @@ error_reporting(E_ALL);
 header('Content-Type: application/json; charset=utf-8');
 
 require_once __DIR__ . '/../Config/db.php';
-/*/ ajout : fonction notification
-require_once __DIR__ . '/../Fonctions/pushnotification.php';
-require_once __DIR__ . '/../Fonctions/getCitoyenFromDemande.php'; // contient getCitoyenIdFromDemande()
-require_once __DIR__ . '/../Fonctions/getEmailCitoyen.php';
-require_once __DIR__ . '/../Fonctions/sendMail.php';*/
-
-
+require_once __DIR__ . '/../Fonctions/notifications_citoyen.php'; // notification + e-mail au citoyen
 
 // Vérification ID demande
 if (!isset($_GET['id']) || !is_numeric($_GET['id'])) {
@@ -65,34 +59,9 @@ try {
     $update->execute([$nouveau_statut, $demande_id]);
 
     $newDate = date('Y-m-d H:i:s');
-    /* CETTE PARTIE CONCERNE LA NOTIFICATION ET L'ENVOIE D4EMAIL AU CITOYEN APRES LE CHANGEMENT DE STATUT, je dois mette en place le portail citoyen et je reviens ici*/
-    /*/ recuperer le citoyen
-    $citoyen_id = getCitoyenIdFromDemande($pdo, $demande_id);
-    // envoie de la notification
-    pushNotifications($pdo, $citoyen_id, $demande_id, 'statut', 'Le statut de votre demande a été mis à jour : ' . $nouveau_statut);
-    // Récupérer email citoyen
-    $email_citoyen = getEmailCitoyen($pdo, $citoyen_id);
 
-    // Envoyer email
-    // Construction du mail en HEREDOC (aucun risque de casser la chaîne)
-    // (à la réactivation : require_once __DIR__ . '/../Config/app.php';)
-    $lienDemande = url_app("Frontend/details_demande.php?id=" . (int) $demande_id);
-    $libelleStatut = $statuts_autorises[$nouveau_statut];
-    $body = <<<HTML
-    <p>Bonjour,</p>
-    <p>Le statut de votre demande a été mis à jour :</p>
-    <p><strong>$libelleStatut</strong></p>
-    <p><a href="$lienDemande">
-        Accéder à ma demande
-    </a></p>
-    HTML;
-
-    // Envoi de l'email (sécurisé)
-    try {
-        sendMail($email_citoyen, "Mise à jour de votre demande", $body);
-    } catch (Exception $e) {
-        error_log("Erreur email : " . $e->getMessage());
-    }*/
+    // Le citoyen est prévenu (notification, et e-mail pour les étapes importantes)
+    notifierChangementStatut($pdo, $demande_id, (string) $demandeDroits['statut'], $nouveau_statut);
 
     // Récupération agent
     $agent = $pdo->prepare("SELECT prenom, nom FROM agents WHERE id = ?");

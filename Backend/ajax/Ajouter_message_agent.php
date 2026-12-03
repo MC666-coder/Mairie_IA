@@ -115,8 +115,10 @@ try {
     // Trace dans l'historique, écrite par le serveur au moment de l'action
     journaliserAction($pdo, $demande_id, (int) $agent_id, "Message envoyé au citoyen", $message);
 
-    // Email au citoyen (sans le contenu du message, RGPD)
+    // Email au citoyen (sans le contenu du message, RGPD) et notification dans son espace
     notifierCitoyenNouveauMessage($pdo, $demande_id);
+    require_once __DIR__ . '/../Fonctions/notifications_citoyen.php';
+    notifierCitoyen($pdo, $demande_id, 'message', 'Nouveau message de la mairie sur votre demande n°' . $demande_id . '.');
 
     // Si l’agent répond à un message citoyen → mettre à jour son statut
     if ($parent_id) {
@@ -126,10 +128,6 @@ try {
             WHERE id = ?
         ")->execute([$parent_id]);
     }
-    /*/ ajout : recuprer le citoyen_id pour la notification
-    $citoyen_id = getCitoyenIdFromDemande($pdo, $demande_id);
-    // ajout : envoie de la notification
-    pushNotifications($pdo, $citoyen_id, $demande_id, 'message', 'Vous avez reçu un nouveau message de votre agent Concernant votre demande.');*/
 
     // Récupération infos agent
     $agent = $pdo->prepare("SELECT prenom, nom FROM agents WHERE id = ?");

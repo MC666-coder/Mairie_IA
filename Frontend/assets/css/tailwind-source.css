@@ -26,6 +26,7 @@
 @source "../../../Backend/Fonctions/gabarit_public.php";
 @source "../../../Backend/Fonctions/publics_evenement.php";
 @source "../../../Backend/Fonctions/tableau_citoyen.php";
+@source "../../../Backend/Fonctions/notifications_citoyen.php";
 
 /* ================================================================
    Habillage commun des pages publiques et de l'espace citoyen

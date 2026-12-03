@@ -66,6 +66,7 @@ L'IA y est un **assistant, jamais un décideur** : elle propose, l'humain valide
 - Création et suivi des demandes en ligne, tableau de bord **mis à jour automatiquement**
 - **Assistant d'accueil IA 24h/24** : répond aux questions sur la commune, donne les numéros d'urgence en priorité, et propose de **préparer une demande que le citoyen relit et confirme lui-même** (ou lui indique comment la faire seul)
 - **Échanges avec la mairie** : le citoyen lit les messages de l'agent, télécharge les documents envoyés (attestations…) et répond par un document et/ou un court message
+- **Notifications** : cloche avec compteur dans l'en-tête et liste sur le tableau de bord quand une demande avance (prise en charge, en attente, résolue, clôturée, transmise à un autre service, nouveau message), e-mail court pour les étapes importantes, jamais le contenu du dossier ; lues à l'ouverture de la demande ou d'un clic, effacées après 6 mois
 - Badge « Nouveau message de la mairie » et notification par email (sans le contenu du message)
 - Agenda municipal (FullCalendar) et page de détail des événements
 - **Recherche de services** qui comprend les synonymes et les phrases du quotidien
@@ -329,7 +330,7 @@ Pour les profils techniques :
 - [x] Espace agent pour saisir les chantiers et dessiner les déviations sur la carte
 - [ ] Import automatique des perturbations Naolib (info-trafic)
 - [ ] Espace agent pour gérer les énigmes
-- [ ] Notifications
+- [x] Notifications au citoyen (statut, service, messages)
 - [ ] Conteneurisation (Docker) et tests automatisés complets (PHPUnit)
 - [ ] Mise en ligne
 

@@ -1,6 +1,6 @@
 # Points d'entrée du portail citoyen ; tout autre fichier ajouté ici
 # reste interdit au navigateur (liste blanche)
 Require all denied
-<FilesMatch "^(tableau_de_bord|messagerie|document)\.php$">
+<FilesMatch "^(tableau_de_bord|messagerie|document|notifications)\.php$">
     Require all granted
 </FilesMatch>

@@ -81,6 +81,15 @@ if (!$demande) {
     header('Location: Portail_citoyen.php?erreur=demande-introuvable');
     exit();
 }
+
+// Le citoyen ouvre sa demande : ses notifications sur cette demande sont lues
+// (avant l'en-tête, pour que la cloche affiche déjà le bon nombre)
+require_once __DIR__ . '/../Backend/Fonctions/notifications_citoyen.php';
+try {
+    marquerNotificationsLues($pdo, $citoyenId, $id); // $id : demande vérifiée ci-dessus (elle appartient au citoyen)
+} catch (PDOException $e) {
+    error_log('details_demande : notifications non marquées');
+}
 ?>
 <!DOCTYPE html>
 <html lang="fr">
