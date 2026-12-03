@@ -31,20 +31,7 @@ if (!isset($_POST['csrf_login']) ||
 }
 
 /* ---------------------------------------------------------
-   2) Protection anti-bruteforce : 10 essais, puis 15 minutes d'attente
---------------------------------------------------------- */
-if (empty($_SESSION['login_debut']) || time() - $_SESSION['login_debut'] > 900) {
-    $_SESSION['login_debut'] = time();
-    $_SESSION['login_attempts'] = 0;
-}
-$_SESSION['login_attempts']++;
-
-if ($_SESSION['login_attempts'] > 10) {
-    erreurConnexion("Trop de tentatives. Réessayez dans quelques minutes.");
-}
-
-/* ---------------------------------------------------------
-   3) Récupération + sanitation des données
+   2) Récupération + sanitation des données
 --------------------------------------------------------- */
 function sanitize($str) {
     // Nettoyage uniquement : on stocke/compare la valeur BRUTE.
@@ -60,6 +47,17 @@ $password = $_POST['password'] ?? "";
 --------------------------------------------------------- */
 if (!filter_var($email, FILTER_VALIDATE_EMAIL)) {
     erreurConnexion("L'adresse e-mail n'est pas valide.", $email);
+}
+
+/* ---------------------------------------------------------
+   4 bis) Anti-bruteforce : échecs comptés en base, par adresse
+   et par IP, sur 15 minutes (Backend/Fonctions/limite_connexion.php)
+--------------------------------------------------------- */
+require_once __DIR__ . '/../Backend/Fonctions/limite_connexion.php';
+if (connexionBloquee($pdo, 'agent', $email)) {
+    require_once __DIR__ . '/../Backend/Config/app.php';
+    journal_securite('connexion.log', 'Connexion agent bloquée : trop de tentatives');
+    erreurConnexion(MESSAGE_TROP_DE_TENTATIVES, $email);
 }
 
 /* ---------------------------------------------------------
@@ -84,6 +82,7 @@ $agent = $sql->fetch();
 $motDePasseCorrect = password_verify($password, $agent ? (string) $agent['mot_de_passe'] : HACHAGE_FACTICE);
 
 if (!$agent || !$motDePasseCorrect) {
+    noterEchecConnexion($pdo, 'agent', $email);
     require_once __DIR__ . '/../Backend/Config/app.php';
     journal_securite('connexion.log', 'Échec de connexion agent'); // sans l'adresse ni le mot de passe
     erreurConnexion(MESSAGE_IDENTIFIANTS, $email);
@@ -97,9 +96,9 @@ if ($agent['statut'] !== 'actif' || (int) $agent['doit_definir_mot_de_passe'] ==
 }
 
 /* ---------------------------------------------------------
-   9) Réinitialisation des tentatives
+   9) Réinitialisation des tentatives de cette adresse
 --------------------------------------------------------- */
-$_SESSION['login_attempts'] = 0;
+effacerEchecsConnexion($pdo, 'agent', $email);
 unset($_SESSION['login_email_agent']);
 
 /* ---------------------------------------------------------

@@ -18,16 +18,8 @@ header("X-Content-Type-Options: nosniff");
 header("X-XSS-Protection: 1; mode=block");
 header("Referrer-Policy: strict-origin-when-cross-origin");
 
-/* ---------------------------------------------------------
-   Protection anti-bruteforce
---------------------------------------------------------- */
-// 10 essais, puis 15 minutes d'attente (compteur géré par traitement_connexion_agent.php)
-if (!empty($_SESSION['login_debut']) && time() - $_SESSION['login_debut'] > 900) {
-    $_SESSION['login_attempts'] = 0;
-}
-if (($_SESSION['login_attempts'] ?? 0) > 10 && empty($_SESSION['login_error_agent'])) {
-    $_SESSION['login_error_agent'] = "Trop de tentatives. Réessayez dans quelques minutes.";
-}
+// Anti-bruteforce : échecs comptés en base par traitement_connexion_agent.php
+// (Backend/Fonctions/limite_connexion.php), le message s'affiche après l'essai refusé.
 
 // Adresse saisie lors de l'essai précédent (réaffichée dans le champ)
 $emailSaisi = (string) ($_SESSION['login_email_agent'] ?? '');

@@ -45,18 +45,11 @@ if (!$email_citoyen) {
     erreurConnexion("L'adresse e-mail n'est pas valide.", $emailSaisi);
 }
 
-// Prévention bruteforce (5 tentatives / 10 minutes)
-if (!isset($_SESSION['login_attempts_citoyen'])) {
-    $_SESSION['login_attempts_citoyen'] = 0;
-    $_SESSION['first_attempt_time_citoyen'] = time();
-}
-
-if ($_SESSION['login_attempts_citoyen'] >= 5) {
-    if (time() - $_SESSION['first_attempt_time_citoyen'] < 600) {
-        erreurConnexion("Trop de tentatives. Réessayez dans quelques minutes.", $emailSaisi);
-    }
-    $_SESSION['login_attempts_citoyen'] = 0;
-    $_SESSION['first_attempt_time_citoyen'] = time();
+// Anti-bruteforce : échecs comptés en base, par adresse et par IP, sur 15 minutes
+// (Backend/Fonctions/limite_connexion.php) ; plus dans la session, qu'un robot peut renouveler
+require_once __DIR__ . '/../Backend/Fonctions/limite_connexion.php';
+if (connexionBloquee($pdo, 'citoyen', $email_citoyen)) {
+    erreurConnexion(MESSAGE_TROP_DE_TENTATIVES, $emailSaisi);
 }
 
 // Requête SQL sécurisée
@@ -81,7 +74,7 @@ $hachage = ($citoyen && !empty($citoyen['password'])) ? (string) $citoyen['passw
 $motDePasseCorrect = password_verify($password, $hachage) && $hachage !== HACHAGE_FACTICE;
 
 if (!$citoyen || !$motDePasseCorrect) {
-    $_SESSION['login_attempts_citoyen']++;
+    noterEchecConnexion($pdo, 'citoyen', $email_citoyen);
     erreurConnexion("Adresse e-mail ou mot de passe incorrect.", $emailSaisi);
 }
 
@@ -91,8 +84,8 @@ if ((int) $citoyen['email_verifie'] !== 1) {
         . "Cliquez sur le bouton « Confirmer mon adresse e-mail » reçu après votre inscription.", $emailSaisi);
 }
 
-// Connexion réussie : remise à zéro du compteur
-$_SESSION['login_attempts_citoyen'] = 0;
+// Connexion réussie : les échecs de cette adresse sont oubliés
+effacerEchecsConnexion($pdo, 'citoyen', $email_citoyen);
 unset($_SESSION['login_email_citoyen']);
 
 // Regénération de l’ID de session

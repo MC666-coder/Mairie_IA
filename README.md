@@ -61,6 +61,7 @@ L'IA y est un **assistant, jamais un décideur** : elle propose, l'humain valide
 ## Fonctionnalités
 
 ### Portail citoyen
+- **Accueil** : bandeau « En bref » qui défile avec les vraies informations du jour (mairie ouverte ou fermée, chantiers, événements des deux prochaines semaines, dernières actualités) ; pause au survol, au clavier ou par un bouton, immobile si le visiteur a demandé moins d'animations
 - Inscription avec **confirmation de l'adresse email** et mot de passe oublié (lien à usage unique)
 - Création et suivi des demandes en ligne, tableau de bord **mis à jour automatiquement**
 - **Assistant d'accueil IA 24h/24** : répond aux questions sur la commune, donne les numéros d'urgence en priorité, et propose de **préparer une demande que le citoyen relit et confirme lui-même** (ou lui indique comment la faire seul)
@@ -156,6 +157,7 @@ flowchart LR
 |---|---|
 | Authentification | Mots de passe hachés (bcrypt), adresse email confirmée avant la première connexion, liens de confirmation et de réinitialisation à usage unique et limités dans le temps (côté citoyen, seule leur empreinte SHA-256 est stockée) |
 | Découverte des comptes | Même message et même temps de réponse, que l'adresse ait un compte ou non (connexion, inscription, newsletter) |
+| Force brute | Échecs de connexion comptés **en base** (par adresse e-mail et par IP, sur 15 minutes) : changer de session ne remet pas le compteur à zéro ; l'adresse n'est stockée que sous forme d'empreinte, effacée après 24 h |
 | Contrôle d'accès défaillant | Middleware `exiger_agent()` / niveaux d'accès ; un citoyen ne voit que **ses** demandes (anti-IDOR) |
 | CSRF | Jeton par session, vérifié sur chaque requête qui modifie des données |
 | XSS | Échappement à l'affichage côté serveur, `textContent` côté navigateur, Content Security Policy |

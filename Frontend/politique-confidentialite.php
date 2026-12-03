@@ -143,6 +143,9 @@ $traitements = [
                 <p class="mt-2 text-sm leading-relaxed text-slate-700">
                     Mots de passe chiffrés, accès des agents limités à leur service, journal des actions sensibles,
                     protection contre les attaques courantes du web (injections, faux formulaires).
+                    Pour bloquer les robots qui essaient de deviner les mots de passe, chaque échec de connexion
+                    est noté avec l’adresse IP et une empreinte illisible de l’adresse e-mail (jamais l’adresse elle-même) :
+                    ces informations sont effacées au bout de 24 heures.
                 </p>
 
                 <p class="m-0 mt-7 text-xs text-slate-500">Dernière mise à jour : <?= e(date('d/m/Y', @filemtime(__FILE__) ?: time())) ?></p>
