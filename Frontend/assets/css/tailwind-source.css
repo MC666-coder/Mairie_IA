@@ -20,6 +20,7 @@
 @source "../js/nouvelle_demande.js";
 @source "../js/carte_travaux.js";
 @source "../../jeu/src";
+@source "../../../Backend/Fonctions/bandeau_accueil.php";
 @source "../../../Backend/Fonctions/demande_citoyen.php";
 @source "../../../Backend/Fonctions/horaires_mairie.php";
 @source "../../../Backend/Fonctions/gabarit_public.php";
@@ -89,12 +90,71 @@ body {
     @apply mx-auto my-8 w-[calc(100%-1.5rem)] max-w-6xl rounded-3xl border-0 bg-white p-4 shadow-sm ring-1 ring-slate-900/5 sm:w-[calc(100%-3rem)] sm:p-10;
 }
 
-/* Accueil : alertes (météo, travaux...) et bandeau d'actualités alignés sur la même grille */
+/* Accueil : alertes (météo, travaux...) et bandeau « En bref » alignés sur la même grille */
 .alertes-container {
     @apply mx-auto mt-6 grid w-[calc(100%-1.5rem)] max-w-6xl gap-3 border-0 bg-transparent p-0 sm:w-[calc(100%-3rem)] md:grid-cols-3;
 }
-.actu-flash {
-    @apply mx-auto mt-4 w-[calc(100%-1.5rem)] max-w-6xl overflow-hidden rounded-2xl border-0 bg-white shadow-sm ring-1 ring-slate-900/5 sm:w-[calc(100%-3rem)];
+
+/* Bandeau « En bref » (Backend/Fonctions/bandeau_accueil.php) : messages qui défilent en boucle.
+   La piste contient deux fois la liste ; elle avance de la moitié de sa largeur, puis recommence. */
+.bandeau-infos {
+    @apply mx-auto mt-4 flex w-[calc(100%-1.5rem)] max-w-6xl items-center gap-3 overflow-hidden rounded-2xl bg-white py-2 pr-2 pl-4 shadow-sm ring-1 ring-slate-900/5 sm:w-[calc(100%-3rem)];
+}
+.bandeau-titre {
+    @apply shrink-0 rounded-full bg-blue-600 px-2.5 py-1 text-[11px] font-bold tracking-wider text-white uppercase;
+}
+.bandeau-fenetre {
+    @apply min-w-0 flex-1 overflow-hidden;
+    /* les messages s'effacent sur les bords au lieu d'être coupés net */
+    mask-image: linear-gradient(to right, transparent, #000 2rem, #000 calc(100% - 2rem), transparent);
+}
+.bandeau-piste {
+    @apply flex w-max;
+    animation: bandeau-defile var(--duree-bandeau, 30s) linear infinite;
+}
+.bandeau-liste {
+    @apply m-0 flex shrink-0 list-none items-center gap-8 p-0 pr-8;
+}
+.bandeau-message {
+    @apply inline-flex items-center gap-2 py-1 text-sm whitespace-nowrap text-slate-700 no-underline hover:text-slate-950 hover:underline focus-visible:rounded-md focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-600;
+}
+.bandeau-etiquette {
+    @apply inline-flex items-center gap-1.5 rounded-full px-2 py-0.5 text-[11px] font-bold tracking-wide uppercase;
+}
+.bandeau-etiquette::before {
+    content: "";
+    @apply size-1.5 rounded-full bg-current;
+}
+.bandeau-mairie .bandeau-etiquette { @apply bg-emerald-50 text-emerald-700; }
+.bandeau-travaux .bandeau-etiquette { @apply bg-amber-50 text-amber-800; }
+.bandeau-evenement .bandeau-etiquette { @apply bg-violet-50 text-violet-700; }
+.bandeau-actualite .bandeau-etiquette { @apply bg-sky-50 text-sky-700; }
+.bandeau-pause {
+    @apply grid size-8 shrink-0 cursor-pointer place-items-center rounded-full border-0 bg-slate-100 text-slate-600 hover:bg-slate-200 hover:text-slate-900 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-600;
+}
+.bandeau-icone-lecture,
+.en-pause .bandeau-icone-pause { @apply hidden; }
+.en-pause .bandeau-icone-lecture { @apply inline; }
+
+/* Pause : au survol, quand un lien a le focus clavier, ou par le bouton */
+.bandeau-infos:hover .bandeau-piste,
+.bandeau-infos:focus-within .bandeau-piste,
+.bandeau-infos.en-pause .bandeau-piste {
+    animation-play-state: paused;
+}
+@keyframes bandeau-defile {
+    from { transform: translateX(0); }
+    to { transform: translateX(-50%); }
+}
+
+/* Un seul message, ou visiteur qui a demandé moins d'animations : pas de défilement,
+   les messages se lisent en faisant glisser la ligne (ou passent à la ligne sur téléphone) */
+.bandeau-fixe .bandeau-piste { animation: none; }
+.bandeau-fixe .bandeau-fenetre { mask-image: none; }
+@media (prefers-reduced-motion: reduce) {
+    .bandeau-piste { @apply w-auto; animation: none; }
+    .bandeau-fenetre { @apply overflow-x-auto; mask-image: none; }
+    .bandeau-liste[aria-hidden="true"], .bandeau-pause { @apply hidden; }
 }
 
 /* Agenda sur téléphone : la barre d'outils du calendrier passe à la ligne au lieu de dépasser */

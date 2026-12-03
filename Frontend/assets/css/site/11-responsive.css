@@ -61,18 +61,6 @@
         text-align: center;
     }
 
-    .actu-flash {
-        flex-direction: column;
-        align-items: flex-start;
-        gap: 5px;
-    }
-
-    .actu-items {
-        animation: none;
-        flex-direction: column;
-        gap: 6px;
-    }
-
     .evenement-infos {
         grid-template-columns: 1fr;
     }

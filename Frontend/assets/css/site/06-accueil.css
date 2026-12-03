@@ -35,28 +35,6 @@
     font-style: italic;
 }
 
-.actu-flash {
-    background: #eef3f8;
-    border-bottom: 1px solid #d6dce3;
-    padding: 10px 25px;
-    display: flex;
-    align-items: center;
-    gap: 15px;
-    font-size: 15px;
-    overflow: hidden;
-}
-
-.actu-items {
-    display: flex;
-    gap: 30px;
-    white-space: nowrap;
-    animation: actuScroll 18s linear infinite;
-}
-
-.actu-items span {
-    color: #333;
-}
-
 .alertes-container {
     display: flex;
     flex-direction: column;

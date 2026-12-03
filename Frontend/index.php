@@ -18,6 +18,7 @@ $nonce = bin2hex(random_bytes(16));
 require_once __DIR__ . '/../Backend/Config/db.php';
 require_once __DIR__ . '/../Backend/Fonctions/travaux_publics.php';
 require_once __DIR__ . '/../Backend/Fonctions/evenements_publics.php';
+require_once __DIR__ . '/../Backend/Fonctions/bandeau_accueil.php'; // bandeau « En bref », dateCourte(), periodeChantier()
 
 $chantiersAccueil = [];
 $prochainEvenement = null;
@@ -33,14 +34,7 @@ try {
 }
 $chantierUne = chantierALaUne($chantiersAccueil);
 $autresChantiers = max(0, count($chantiersAccueil) - 1);
-
-/** « 16 janv. » */
-function dateCourteAccueil(string $date): string
-{
-    $mois = ['', 'janv.', 'févr.', 'mars', 'avr.', 'mai', 'juin', 'juil.', 'août', 'sept.', 'oct.', 'nov.', 'déc.'];
-    $t = strtotime($date);
-    return date('j', $t) . ' ' . $mois[(int) date('n', $t)];
-}
+$messagesBandeau = messagesBandeau($pdo, $chantiersAccueil);
 
 /* -----------------------------
    MÉTÉO ACTUELLE (Open-Meteo)
@@ -187,15 +181,9 @@ $weatherIcon = $weatherIcons[$weatherCode] ?? "🌡️";
             <div class="alerte alerte-travaux">
                 <span class="alerte-label">Travaux<?= $autresChantiers > 0 ? ' · ' . ($autresChantiers + 1) . ' chantiers' : '' ?></span>
                 <?php if ($chantierUne): ?>
-                    <?php
-                    $periode = $chantierUne['statut'] === 'en_cours'
-                        ? 'jusqu’au ' . dateCourteAccueil($chantierUne['date_fin'])
-                        : 'du ' . dateCourteAccueil($chantierUne['date_debut']) . ' au ' . dateCourteAccueil($chantierUne['date_fin']);
-                    $periode .= str_ends_with($periode, '.') ? '' : '.'; // « 16 janv. » finit déjà par un point
-                    ?>
                     <p>
                         <strong class="text-slate-900"><?= htmlspecialchars($chantierUne['rue'], ENT_QUOTES, 'UTF-8') ?></strong> :
-                        <?= htmlspecialchars(resumeChantier($chantierUne) . ' ' . $periode, ENT_QUOTES, 'UTF-8') ?>
+                        <?= htmlspecialchars(resumeChantier($chantierUne) . ' ' . periodeChantier($chantierUne), ENT_QUOTES, 'UTF-8') ?>
                     </p>
                     <a href="travaux.php?chantier=<?= (int) $chantierUne['id'] ?>"
                        class="mt-auto inline-flex items-center gap-1 text-sm font-semibold text-amber-800 no-underline hover:underline">
@@ -228,15 +216,8 @@ $weatherIcon = $weatherIcons[$weatherCode] ?? "🌡️";
 
         </div>
 
-        <!-- BANDE D'ACTUALITÉS RAPIDES -->
-        <div class="actu-flash">
-            <div class="actu-items">
-                <span>Quoi de neuf cette semaine ?</span>
-                <span>Travaux de voirie en cours</span>
-                <span>Événements du week-end</span>
-                <span>Nouveaux horaires de la mairie</span>
-            </div>
-        </div>
+        <!-- BANDEAU « EN BREF » : mairie, travaux, agenda, actualités (bandeau_accueil.php) -->
+        <?= bandeauAccueil($messagesBandeau) ?>
 
         <!-- HERO BANNER -->
         <section class="hero-banner">
@@ -349,5 +330,6 @@ $weatherIcon = $weatherIcons[$weatherCode] ?? "🌡️";
 
     <?= piedDePage() ?>
 
+    <script src="assets/js/bandeau.js?v=<?= @filemtime(__DIR__ . '/assets/js/bandeau.js') ?>" defer></script>
 </body>
 </html>
