@@ -11,7 +11,7 @@
 require_once __DIR__ . '/formulaire_auth.php';
 require_once __DIR__ . '/gabarit_public.php';
 
-function debutPageAuth(string $titreOnglet, string $titreBandeau, string $sousTitre): void
+function debutPageAuth(string $titreOnglet, string $titreBandeau, string $sousTitre, string $menuActif = 'connexion'): void
 {
     $e = fn(string $v): string => htmlspecialchars($v, ENT_QUOTES, 'UTF-8');
     $css = 'assets/css/style.css?v=' . @filemtime(__DIR__ . '/../../Frontend/assets/css/style.css');
@@ -32,7 +32,7 @@ function debutPageAuth(string $titreOnglet, string $titreBandeau, string $sousTi
 <body>
 <div class="page-wrapper">
 
-    <?= enTetePublic('connexion') ?>
+    <?= enTetePublic($menuActif) ?>
 
     <section class="hero-page">
         <div class="hero-overlay"></div>

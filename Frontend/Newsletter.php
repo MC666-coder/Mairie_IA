@@ -85,9 +85,10 @@ $avantages = [
                 <div class="mt-6 flex max-w-2xl items-start gap-3 rounded-2xl bg-white px-5 py-4 text-left text-slate-800 shadow-md" role="status">
                     <span class="grid size-9 shrink-0 place-items-center rounded-full bg-green-100 text-lg text-green-700"><?= icone('valide') ?></span>
                     <div>
-                        <p class="m-0 font-bold text-green-800">Merci, votre inscription est enregistrée.</p>
+                        <p class="m-0 font-bold text-green-800">Plus qu’une étape : vérifiez votre boîte mail.</p>
                         <p class="m-0 mt-0.5 text-sm text-slate-600">
-                            Vous recevrez les prochaines informations de la mairie à l’adresse indiquée.
+                            Si cette adresse n’est pas encore abonnée, vous allez recevoir un e-mail avec un bouton
+                            « Confirmer mon inscription ». Sans confirmation, vous ne recevrez rien.
                         </p>
                     </div>
                 </div>
@@ -127,7 +128,7 @@ $avantages = [
                 <span>
                     Votre nom et votre adresse servent uniquement à vous envoyer la newsletter de la mairie.
                     Ils ne sont jamais transmis à d’autres organismes. Pour vous désabonner à tout moment,
-                    <a href="Contacts.php" class="font-semibold text-white underline">contactez la mairie</a>.
+                    cliquez sur « Se désinscrire » en bas de chaque lettre.
                 </span>
             </p>
         </section>

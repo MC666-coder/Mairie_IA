@@ -6,6 +6,7 @@ session_set_cookie_params([
 ]);
 session_start();
 require_once __DIR__ . '/../Backend/Config/db.php';
+require_once __DIR__ . '/../Backend/Fonctions/newsletter.php'; // double confirmation
 
 /** Retour à la page Newsletter avec un message rouge, la saisie conservée. */
 function retourNewsletter(string $code, array $saisie = []): never
@@ -48,19 +49,26 @@ if (time() - (int) ($_SESSION['last_newsletter_submit'] ?? 0) < 10) {
 }
 $_SESSION['last_newsletter_submit'] = time();
 
-// Inscription, seulement si l'adresse n'est pas déjà abonnée.
-// Même réponse dans les deux cas : la page ne révèle pas qui est inscrit.
-$checkEmail = $pdo->prepare("SELECT 1 FROM newsletter_subscribers WHERE email = ?");
-$checkEmail->execute([$email]);
+// Double confirmation : l'adresse est enregistrée « à confirmer » et reçoit un lien.
+// Personne ne peut donc abonner l'adresse d'un autre. Même réponse dans tous les cas
+// (nouvelle adresse, déjà abonnée, à confirmer) : la page ne révèle pas qui est inscrit.
+purgerNewsletterNonConfirmees($pdo);
+$stmt = $pdo->prepare("SELECT id, confirme_le, jeton FROM newsletter_subscribers WHERE email = ?");
+$stmt->execute([$email]);
+$abonne = $stmt->fetch(PDO::FETCH_ASSOC);
 
-if ($checkEmail->fetchColumn() === false) {
-    $insert = $pdo->prepare("
-        INSERT INTO newsletter_subscribers (nom_complet, email, created_at)
-        VALUES (?, ?, NOW())
-    ");
-    $insert->execute([$nom, $email]);
+if (!$abonne) {
+    $jeton = nouveauJetonNewsletter();
+    $pdo->prepare("INSERT INTO newsletter_subscribers (nom_complet, email, jeton, created_at) VALUES (?, ?, ?, NOW())")
+        ->execute([$nom, $email, $jeton]);
+    envoyerConfirmationNewsletter($email, $nom, $jeton);
+} elseif ($abonne['confirme_le'] === null) {
+    // Pas encore confirmée : nouveau lien (le précédent a pu être perdu)
+    $jeton = nouveauJetonNewsletter();
+    $pdo->prepare("UPDATE newsletter_subscribers SET jeton = ? WHERE id = ?")->execute([$jeton, $abonne['id']]);
+    envoyerConfirmationNewsletter($email, $nom, $jeton);
 }
+// Déjà abonnée et confirmée : rien n'est envoyé (pas de courrier inutile)
 
-// Succès : message vert sur la page Newsletter
 header('Location: Newsletter.php?inscription=ok');
 exit();
