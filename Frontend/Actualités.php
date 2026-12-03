@@ -3,6 +3,7 @@ require_once __DIR__ . '/../Backend/Config/db.php';
 require_once __DIR__ . '/../Backend/Fonctions/gabarit_public.php';
 require_once __DIR__ . '/../Backend/Fonctions/icones.php';
 require_once __DIR__ . '/../Backend/Fonctions/actualites.php'; // règle de visibilité, photos, dates
+demarrerSessionPublique(); // agent ou citoyen connecté : bons boutons dans l'en-tête
 
 /* ---------------------------------------
    Pagination : la 1re page montre l'actualité « À la une » (choisie par

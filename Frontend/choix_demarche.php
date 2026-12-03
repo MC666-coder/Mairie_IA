@@ -1,4 +1,7 @@
-<?php require_once __DIR__ . '/../Backend/Fonctions/gabarit_public.php'; ?>
+<?php
+require_once __DIR__ . '/../Backend/Fonctions/gabarit_public.php';
+demarrerSessionPublique(); // agent ou citoyen connecté : bons boutons dans l'en-tête
+?>
 <!DOCTYPE html>
 <html lang="fr">
 <head>

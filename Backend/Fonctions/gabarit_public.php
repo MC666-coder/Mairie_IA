@@ -18,6 +18,40 @@ require_once __DIR__ . '/carte_profil.php';
 require_once __DIR__ . '/session_citoyen.php'; // agentConnecte()
 require_once __DIR__ . '/../Config/app.php';    // NOM_COMMUNE, coordonnées de la mairie (.env)
 
+/**
+ * Ouvre la session d'une page publique (mêmes réglages de cookie que les autres pages),
+ * pour savoir si le visiteur est un agent ou un citoyen connecté. À appeler en haut de la page,
+ * avant tout affichage. Sans effet si la session est déjà ouverte.
+ */
+function demarrerSessionPublique(): void
+{
+    if (session_status() !== PHP_SESSION_NONE) {
+        return;
+    }
+    session_set_cookie_params([
+        'httponly' => true,
+        'secure'   => isset($_SERVER['HTTPS']) && $_SERVER['HTTPS'] === 'on',
+        'samesite' => 'Strict',
+    ]);
+    session_start();
+}
+
+/**
+ * Agent connecté qui consulte le site public : petit bandeau au-dessus de l'en-tête,
+ * pour qu’il sache où il se trouve (la page est celle que voient les citoyens).
+ * Pas de lien ici : « Retour à l’espace agent » est déjà le bouton de l’en-tête.
+ */
+function bandeauAgentPublic(): string
+{
+    if (!agentConnecte()) {
+        return '';
+    }
+    return '<div class="bg-slate-900 px-4 py-1.5 text-center text-xs font-medium text-slate-200" role="note">'
+        . icone('oeil', 'mr-1 text-slate-400') . 'Vous consultez le site public avec votre compte agent : '
+        . '<span class="text-white">les citoyens voient la même page.</span>'
+        . '</div>'; // le retour au portail est le bouton de l'en-tête (et du menu mobile)
+}
+
 /** Nom de la commune, échappé pour le HTML (réglage NOM_COMMUNE du fichier .env). */
 function nomCommune(): string
 {
@@ -135,7 +169,7 @@ function enTetePublic(string $actif = ''): string
     }
     $mobile .= '<div class="mt-2 flex gap-2 border-t border-slate-200 px-2 pt-3 pb-1">' . boutonsComptePublic($actif, true) . '</div>';
     $actions = '<div class="hidden items-center gap-2 sm:flex">' . boutonsComptePublic($actif) . '</div>';
-    return coqueEnTete('index.php', $bureau, $actions, $mobile);
+    return bandeauAgentPublic() . coqueEnTete('index.php', $bureau, $actions, $mobile);
 }
 
 /** En-tête de l'espace citoyen connecté : menu + rond d'initiales qui ouvre la carte de profil. */

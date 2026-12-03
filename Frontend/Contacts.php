@@ -4,6 +4,7 @@ require_once __DIR__ . '/../Backend/Config/app.php';
 require_once __DIR__ . '/../Backend/Fonctions/gabarit_public.php';
 require_once __DIR__ . '/../Backend/Fonctions/icones.php';
 require_once __DIR__ . '/../Backend/Fonctions/horaires_mairie.php'; // horaires et « Ouvert / Fermé »
+demarrerSessionPublique(); // agent ou citoyen connecté : bons boutons dans l'en-tête
 
 $commune = htmlspecialchars(NOM_COMMUNE, ENT_QUOTES, 'UTF-8');
 $etat = etatOuverture();
