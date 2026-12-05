@@ -67,7 +67,10 @@ function enigmesActives(PDO $pdo): array
 
 function progressionCitoyen(PDO $pdo, int $citoyenId): array
 {
-    $stmt = $pdo->prepare("SELECT enigme_id, statut, tentatives, indice_utilise, score FROM enigme_scores WHERE citoyens_id = ?");
+    // secondes : temps écoulé depuis l'affichage de la question (bonus de rapidité), calculé par la base
+    $stmt = $pdo->prepare("SELECT enigme_id, statut, tentatives, indice_utilise, score,
+                                  TIMESTAMPDIFF(SECOND, affichee_le, NOW()) AS secondes
+                           FROM enigme_scores WHERE citoyens_id = ?");
     $stmt->execute([$citoyenId]);
     $lignes = [];
     foreach ($stmt as $l) {
@@ -88,9 +91,27 @@ function urlImage(?string $image): ?string
 /** État complet du jeu pour l'application React. */
 function etatJeu(PDO $pdo, int $citoyenId): array
 {
+    // Pseudo et score du joueur
+    $stmt = $pdo->prepare("SELECT pseudo_jeu FROM citoyens WHERE id = ?");
+    $stmt->execute([$citoyenId]);
+    $pseudo = $stmt->fetchColumn() ?: null;
+
     $enigmes     = enigmesActives($pdo);
     $progression = progressionCitoyen($pdo, $citoyenId);
     $statuts     = statutsParcours($enigmes, array_map(fn ($p) => $p['statut'], $progression));
+
+    // Bonus de rapidité : on note (une seule fois) l'heure où la question en cours est montrée.
+    // Pas avant le choix du pseudonyme : le joueur ne peut pas encore répondre.
+    if ($pseudo) {
+        foreach ($statuts as $enigmeId => $statut) {
+            if ($statut === 'disponible' && ($progression[$enigmeId]['secondes'] ?? null) === null) {
+                $pdo->prepare("INSERT IGNORE INTO enigme_scores (citoyens_id, enigme_id) VALUES (?, ?)")->execute([$citoyenId, $enigmeId]);
+                $pdo->prepare("UPDATE enigme_scores SET affichee_le = NOW()
+                               WHERE citoyens_id = ? AND enigme_id = ? AND affichee_le IS NULL")->execute([$citoyenId, $enigmeId]);
+                $progression = progressionCitoyen($pdo, $citoyenId);
+            }
+        }
+    }
 
     $parcours = [];
     foreach ($enigmes as $e) {
@@ -135,6 +156,12 @@ function etatJeu(PDO $pdo, int $citoyenId): array
             $carte['indice']         = $p['indice_utilise'] ? $e['indice'] : null;
             $carte['indice_existe']  = !empty($e['indice']);
             $carte['points_en_jeu']  = pointsGagnes($e, (int) $p['tentatives'], (bool) $p['indice_utilise']);
+            // Bonus encore possible : points et secondes restantes (le compte à rebours n'est qu'un affichage,
+            // le serveur refait le calcul au moment de la réponse)
+            $secondes = isset($p['secondes']) ? (int) $p['secondes'] : null;
+            $bonus = bonusRapidite($e, (int) $p['tentatives'], (bool) $p['indice_utilise'], $secondes);
+            $carte['bonus_points']   = $bonus;
+            $carte['bonus_restant']  = $bonus > 0 ? BONUS_RAPIDITE_SECONDES - $secondes : 0;
         }
         if (in_array($statut, ['resolue', 'revelee'], true)) {
             // La réponse n'est envoyée qu'une fois l'énigme terminée
@@ -143,11 +170,6 @@ function etatJeu(PDO $pdo, int $citoyenId): array
         }
         $parcours[] = $carte;
     }
-
-    // Pseudo et score du joueur
-    $stmt = $pdo->prepare("SELECT pseudo_jeu FROM citoyens WHERE id = ?");
-    $stmt->execute([$citoyenId]);
-    $pseudo = $stmt->fetchColumn() ?: null;
 
     return [
         'success'     => true,
@@ -208,7 +230,8 @@ function enigmeJouable(PDO $pdo, int $citoyenId, int $enigmeId): array
 function ligneProgression(PDO $pdo, int $citoyenId, int $enigmeId): array
 {
     $pdo->prepare("INSERT IGNORE INTO enigme_scores (citoyens_id, enigme_id) VALUES (?, ?)")->execute([$citoyenId, $enigmeId]);
-    $stmt = $pdo->prepare("SELECT * FROM enigme_scores WHERE citoyens_id = ? AND enigme_id = ?");
+    $stmt = $pdo->prepare("SELECT *, TIMESTAMPDIFF(SECOND, affichee_le, NOW()) AS secondes
+                           FROM enigme_scores WHERE citoyens_id = ? AND enigme_id = ?");
     $stmt->execute([$citoyenId, $enigmeId]);
     return $stmt->fetch(PDO::FETCH_ASSOC);
 }
@@ -250,10 +273,14 @@ switch ($action) {
         $resultat = verifierReponse($enigme, $reponse);
         if ($resultat['correct']) {
             $points = pointsGagnes($enigme, (int) $ligne['tentatives'], (bool) $ligne['indice_utilise']);
+            $secondes = $ligne['secondes'] === null ? null : (int) $ligne['secondes'];
+            $bonus  = bonusRapidite($enigme, (int) $ligne['tentatives'], (bool) $ligne['indice_utilise'], $secondes);
             $pdo->prepare("UPDATE enigme_scores SET statut = 'resolue', score = ?, termine_at = NOW() WHERE id = ?")
-                ->execute([$points, $ligne['id']]);
-            repondreJson(['success' => true, 'correct' => true, 'points' => $points,
-                          'message' => 'Bravo ! +' . $points . ' points.', 'etat' => etatJeu($pdo, $citoyenId)]);
+                ->execute([$points + $bonus, $ligne['id']]);
+            repondreJson(['success' => true, 'correct' => true, 'points' => $points + $bonus, 'bonus' => $bonus,
+                          'message' => 'Bravo ! +' . ($points + $bonus) . ' points'
+                                       . ($bonus ? ' (dont ' . $bonus . ' de bonus rapidité, en ' . $secondes . ' s).' : '.'),
+                          'etat' => etatJeu($pdo, $citoyenId)]);
         }
 
         // Mauvaise réponse : un essai de plus ; au-delà du maximum, la réponse est donnée

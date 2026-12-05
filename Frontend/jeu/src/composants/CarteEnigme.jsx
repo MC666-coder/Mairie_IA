@@ -2,7 +2,7 @@
    Une énigme : question (texte, photo ou date), réponse, indice,
    « voir la réponse » ; une fois terminée, la réponse et l'explication.
    ========================================================= */
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Ampoule, Coche, Croix, FlecheBas, FlecheHaut, IconeType, LIBELLES_NIVEAU, LIBELLES_TYPE, Oeil } from './Icones.jsx';
 
 const LETTRES = ['A', 'B', 'C', 'D', 'E', 'F'];
@@ -24,6 +24,17 @@ export default function CarteEnigme({ enigme, agir, onSuivante, aUneSuivante }) 
   const terminee = enigme.statut === 'resolue' || enigme.statut === 'revelee';
   const estDate = enigme.type === 'date';
   const estQuiz = Array.isArray(enigme.choix) && enigme.choix.length > 0;
+
+  // Bonus de rapidité : compte à rebours AFFICHÉ seulement (le serveur mesure le vrai temps)
+  const [restant, setRestant] = useState(enigme.bonus_restant || 0);
+  useEffect(() => {
+    setRestant(enigme.bonus_restant || 0);
+  }, [enigme.id, enigme.bonus_restant]);
+  useEffect(() => {
+    if (terminee || restant <= 0) return undefined;
+    const minuterie = setTimeout(() => setRestant((s) => s - 1), 1000);
+    return () => clearTimeout(minuterie);
+  }, [restant, terminee]);
 
   async function envoyer(texte) {
     if (!texte.trim() || envoi) return null;
@@ -119,6 +130,23 @@ export default function CarteEnigme({ enigme, agir, onSuivante, aUneSuivante }) 
         {/* Énigme en cours : formulaire de réponse */}
         {!terminee && (
           <>
+            {/* Bonus de rapidité et « une seule chance » */}
+            {(restant > 0 || enigme.essais_max === 1) && (
+              <div className="mt-4 flex flex-wrap gap-2 text-sm font-semibold">
+                {restant > 0 && enigme.bonus_points > 0 && (
+                  <span className="inline-flex items-center gap-1.5 rounded-full bg-violet-50 px-3 py-1.5 text-violet-800 ring-1 ring-violet-600/20" role="timer" aria-live="off">
+                    ⚡ Bonus rapidité : +{enigme.bonus_points} pts si vous trouvez du premier coup{' '}
+                    <span className="tabular-nums" aria-label={`${restant} secondes restantes`}>· {restant} s</span>
+                  </span>
+                )}
+                {enigme.essais_max === 1 && (
+                  <span className="inline-flex items-center gap-1.5 rounded-full bg-rose-50 px-3 py-1.5 text-rose-800 ring-1 ring-rose-600/20">
+                    Une seule chance : réfléchissez bien
+                  </span>
+                )}
+              </div>
+            )}
+
             {enigme.indice && (
               <p className="m-0 mt-4 flex items-start gap-2 rounded-2xl bg-amber-50 px-4 py-3 text-sm text-amber-900 ring-1 ring-amber-600/20">
                 <Ampoule className="mt-0.5" /> <span><strong>Indice :</strong> {enigme.indice}</span>

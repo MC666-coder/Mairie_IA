@@ -70,8 +70,11 @@ verifier('bonne proposition acceptée',              verifierReponse($qcm, 'Le t
 verifier('mauvaise proposition refusée',            !verifierReponse($qcm, 'L’opéra de Rennes')['correct']);
 verifier('pas de tolérance de faute en quiz',       !verifierReponse($qcm, 'theatre Graslinn')['correct']);
 verifier('réponse hors propositions détectée',      !propositionValide($qcm, 'La tour LU') && propositionValide($qcm, 'le theatre graslin'));
-verifier('2 essais en quiz',                        essaisMaximum($qcm) === 2);
-verifier('quiz : 2e chance = moitié des points',    pointsGagnes($qcm, 1, false) === 10 && pointsGagnes($qcm, 0, false) === 20);
+verifier('2 essais en quiz (niveau moyen)',         essaisMaximum($qcm) === 2);
+verifier('quiz : 2e chance = 25 % des points',      pointsGagnes($qcm, 1, false) === 5 && pointsGagnes($qcm, 0, false) === 20);
+$qcmDur = array_merge($qcm, ['niveau' => 'difficile']);
+verifier('quiz difficile : une seule chance',       essaisMaximum($qcmDur) === 1);
+verifier('quiz facile : 2 chances',                 essaisMaximum(array_merge($qcm, ['niveau' => 'facile'])) === 2);
 verifier('quiz de date : 1598 correct',             verifierReponse($qcmDate, '1598')['correct']);
 verifier('quiz de date : 1589 refusé',              !verifierReponse($qcmDate, '1589')['correct']);
 $m1 = propositionsMelangees($qcm, 7);
@@ -82,6 +85,17 @@ foreach (range(1, 40) as $joueur) {
     $positions[array_search('Le théâtre Graslin', propositionsMelangees($qcm, $joueur), true)] = true;
 }
 verifier('la bonne réponse change de place',        count($positions) >= 3);
+
+echo "Bonus de rapidité\n";
+verifier('du premier coup en 12 s : +4 (moyen, 20 %)',  bonusRapidite($qcm, 0, false, 12) === 4);
+verifier('pile 20 s : bonus encore accordé',            bonusRapidite($qcm, 0, false, 20) === 4);
+verifier('21 s : pas de bonus',                          bonusRapidite($qcm, 0, false, 21) === 0);
+verifier('après une erreur : pas de bonus',              bonusRapidite($qcm, 1, false, 5) === 0);
+verifier('avec l’indice : pas de bonus',                 bonusRapidite($qcm, 0, true, 5) === 0);
+verifier('temps inconnu (pas d’heure d’affichage) : 0',  bonusRapidite($qcm, 0, false, null) === 0);
+verifier('temps négatif (horloge) : 0',                  bonusRapidite($qcm, 0, false, -3) === 0);
+verifier('difficile en 8 s : +6',                        bonusRapidite($qcmDur, 0, false, 8) === 6);
+verifier('réponse écrite aussi : facile en 10 s → +2',   bonusRapidite($moulin, 0, false, 10) === 2);
 
 echo "\n$reussis réussi(s), $echecs échec(s)\n";
 exit($echecs > 0 ? 1 : 0);

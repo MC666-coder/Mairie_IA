@@ -17,8 +17,13 @@
    - Réponses écrites : majuscules, accents, articles et ponctuation ignorés,
      et une petite faute de frappe est tolérée (« mouiln » = « moulin »).
    - Quiz à choix multiples (colonne `choix` remplie) : 4 propositions,
-     2 essais ; la 2e chance rapporte la moitié des points. On ne peut
-     répondre qu'une des propositions, comparée sans tolérance de faute.
+     2 essais (1 seul en niveau difficile) ; la 2e chance ne rapporte plus
+     que 25 % des points (avant : 50 %, on trouvait trop souvent au hasard).
+     On ne peut répondre qu'une des propositions, comparée sans tolérance.
+   - Bonus de rapidité : +20 % des points si la bonne réponse est donnée
+     du premier coup, sans indice, moins de 20 secondes après l'affichage
+     de la question. Le temps est mesuré par le SERVEUR (heure d'affichage
+     enregistrée en base) : le navigateur ne peut pas tricher.
    ========================================================= */
 
 const POINTS_PAR_NIVEAU     = ['facile' => 10, 'moyen' => 20, 'difficile' => 30];
@@ -28,8 +33,10 @@ const PENALITE_PAR_ERREUR   = 0.10;
 const POINTS_PLANCHER       = 0.30;
 const REPONSE_LONGUEUR_MAX  = 100;
 const ARTICLES_IGNORES      = ['le', 'la', 'les', 'l', 'un', 'une', 'des', 'du', 'de', 'd', 'au', 'aux'];
-const ESSAIS_MAX_QCM        = 2;
-const PENALITE_QCM          = 0.50;
+const ESSAIS_MAX_QCM        = ['facile' => 2, 'moyen' => 2, 'difficile' => 1];
+const PENALITE_QCM          = 0.75; // 2e chance : 25 % des points
+const BONUS_RAPIDITE        = 0.20; // +20 % des points
+const BONUS_RAPIDITE_SECONDES = 20;
 
 /** Propositions d'un quiz à choix multiples (colonne JSON `choix`), [] si l'énigme n'en est pas un. */
 function propositions(array $enigme): array
@@ -144,16 +151,30 @@ function pointsMaximum(array $enigme): int
 function pointsGagnes(array $enigme, int $erreurs, bool $indiceUtilise): int
 {
     $points = pointsMaximum($enigme) * ($indiceUtilise ? 0.5 : 1);
-    $penalite = estQcm($enigme) ? PENALITE_QCM : PENALITE_PAR_ERREUR;
-    $coefficient = max(POINTS_PLANCHER, 1 - $penalite * $erreurs);
+    // Quiz : la 2e chance vaut 25 % (pas de plancher) ; réponse écrite ou date : jamais moins de 30 %
+    $coefficient = estQcm($enigme)
+        ? max(0, 1 - PENALITE_QCM * $erreurs)
+        : max(POINTS_PLANCHER, 1 - PENALITE_PAR_ERREUR * $erreurs);
     return max(1, (int) round($points * $coefficient));
+}
+
+/**
+ * Bonus de rapidité : points en plus si la réponse est trouvée du premier coup,
+ * sans indice, en $secondes au plus BONUS_RAPIDITE_SECONDES (null : temps inconnu = pas de bonus).
+ */
+function bonusRapidite(array $enigme, int $erreurs, bool $indiceUtilise, ?int $secondes): int
+{
+    if ($erreurs > 0 || $indiceUtilise || $secondes === null || $secondes < 0 || $secondes > BONUS_RAPIDITE_SECONDES) {
+        return 0;
+    }
+    return max(1, (int) round(pointsMaximum($enigme) * BONUS_RAPIDITE));
 }
 
 /** Nombre d'essais autorisés pour une énigme. */
 function essaisMaximum(array $enigme): int
 {
     if (estQcm($enigme)) {
-        return ESSAIS_MAX_QCM;
+        return ESSAIS_MAX_QCM[$enigme['niveau']] ?? 2;
     }
     return $enigme['type'] === 'date' ? ESSAIS_MAX_DATE : ESSAIS_MAX_TEXTE;
 }
