@@ -25,6 +25,7 @@ const MENU_AGENT = [
     'evenements' => ['gestion_evenements.php', 'Agenda municipal',     'calendrier',      ['proposer_evenement']],
     'actualites' => ['gestion_actualites.php', 'Actualités',           'megaphone',       ['publier_actualites']],
     'newsletter' => ['gestion_newsletter.php', 'Newsletter',           'courrier',        ['envoyer_newsletter']],
+    'jeu'        => ['gestion_jeu.php',        'Jeu du patrimoine',    'trophee',         ['gerer_jeu']],
     'travaux'    => ['gestion_travaux.php',    'Travaux',              'cone',            ['gerer_travaux', 'gerer_travaux_voirie']],
     'agents'     => ['gestion_agents.php',     'Agents et droits',     'groupe',          ['gerer_agents']],
     'rgpd'       => ['donnees_personnelles.php', 'Données personnelles', 'cadenas',       ['rgpd']],

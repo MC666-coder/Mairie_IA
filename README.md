@@ -81,6 +81,7 @@ L'IA y est un **assistant, jamais un décideur** : elle propose, l'humain valide
 - **Historique des actions** et **notes internes** avec filtres (type, 24 h, semaine, archive par mois)
 - **Conversation avec le citoyen** : seul l'agent assigné à la demande peut écrire ; envoi de documents au citoyen
 - **Documents du dossier** classés en trois cases : reçus du citoyen, envoyés au citoyen, internes à la mairie
+- **Jeu du patrimoine** : la mairie gère ses questions sans toucher à la base : choix multiples (4 propositions, refusées si deux se ressemblent), réponse à écrire (avec d'autres réponses acceptées) ou année à trouver ; niveau, indice, explication, photo vérifiée avec crédit obligatoire ; ordre du parcours, question masquée sans perdre les scores, **taux de réussite** de chaque question pour régler la difficulté ; réservé à l'administrateur, à la direction et à la communication
 - **Newsletter** : rédaction, aperçu, envoi d'un test à soi-même puis envoi aux abonnés confirmés (case de confirmation, jamais deux fois) ; inscription en **double confirmation** (lien reçu par e-mail : personne ne peut inscrire l'adresse d'un autre), lien personnel « Se désinscrire » et en-tête List-Unsubscribe dans chaque lettre, désinscription qui efface l'adresse ; réservé à l'administrateur, à la direction et à la communication
 - **Actualités** : écrire, programmer (date future), mettre « À la une », retirer ou supprimer une actualité, avec photo **vérifiée et réencodée par le serveur** (données cachées comme la position GPS supprimées), description de la photo obligatoire pour l'accessibilité et crédit photo ; aperçu avant publication ; réservé à l'administrateur, à la direction et à la communication
 - **Travaux** : saisie des chantiers sur la carte (position, rayon, dates), lignes Naolib touchées (déviée, interrompue, conseillée), **déviation dessinée point par point**, arrêts non desservis cochés ; réservé à l'administrateur, à la direction et au service « Voirie et travaux »
@@ -330,7 +331,7 @@ Pour les profils techniques :
 - [x] Carte des travaux avec les transports en commun (Naolib)
 - [x] Espace agent pour saisir les chantiers et dessiner les déviations sur la carte
 - [ ] Import automatique des perturbations Naolib (info-trafic)
-- [ ] Espace agent pour gérer les énigmes
+- [x] Espace agent pour gérer les énigmes
 - [x] Notifications au citoyen (statut, service, messages)
 - [ ] Conteneurisation (Docker) et tests automatisés complets (PHPUnit)
 - [ ] Mise en ligne

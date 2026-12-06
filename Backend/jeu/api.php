@@ -26,6 +26,7 @@ require_once __DIR__ . '/../Config/db.php';
 require_once __DIR__ . '/../Middleware/auth.php';
 require_once __DIR__ . '/../Fonctions/session_citoyen.php';
 require_once __DIR__ . '/../Fonctions/jeu_enigmes.php';
+require_once __DIR__ . '/../Fonctions/jeu_agent.php';   // urlImageEnigme() : photos d'origine et photos envoyées
 
 const ACTIONS_PAR_MINUTE = 40;
 const TAILLE_CLASSEMENT  = 10;
@@ -79,13 +80,10 @@ function progressionCitoyen(PDO $pdo, int $citoyenId): array
     return $lignes;
 }
 
-/** Adresse publique d'une image d'énigme (nom de fichier vérifié : pas de « ../ »). */
+/** Adresse publique d'une image d'énigme (photos d'origine ou envoyées par les agents : jeu_agent.php). */
 function urlImage(?string $image): ?string
 {
-    if (!$image || !preg_match('/^[a-zA-Z0-9._-]+\.(svg|png|jpe?g|webp)$/i', $image)) {
-        return null;
-    }
-    return 'assets/images/jeu/' . $image;
+    return urlImageEnigme($image);
 }
 
 /** État complet du jeu pour l'application React. */

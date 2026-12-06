@@ -22,6 +22,8 @@ Backend/uploads/demandes/*
 !Backend/uploads/demandes/.htaccess
 Frontend/uploads/actualites/*
 !Frontend/uploads/actualites/.htaccess
+Frontend/uploads/jeu/*
+!Frontend/uploads/jeu/.htaccess
 
 # Système et IDE
 .DS_Store

@@ -19,6 +19,7 @@
 @source "../../../Backend/Fonctions/auth_agent.php";
 @source "../../../Backend/Fonctions/evenements_agent.php";
 @source "../../../Backend/Fonctions/actualites_agent.php";
+@source "../../../Backend/Fonctions/jeu_agent.php";
 
 @theme {
     /* Couleur de marque : émeraude */

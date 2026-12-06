@@ -15,15 +15,15 @@
    ========================================================= */
 
 require_once __DIR__ . '/actualites.php';
+require_once __DIR__ . '/images_envoyees.php'; // vérification et réencodage des photos
 
 /** Longueurs maximales des champs texte. */
 const LIMITES_ACTUALITE = [
     'titre' => 150, 'resume' => 300, 'contenu' => 20000, 'image_alt' => 255, 'credit_image' => 255,
 ];
 
-const IMAGE_ACTUALITE_MAX_OCTETS = 5 * 1024 * 1024; // 5 Mo envoyés
-const IMAGE_ACTUALITE_LARGEUR    = 1600;            // largeur maximale enregistrée
-const IMAGE_ACTUALITE_PIXELS_MAX = 40_000_000;      // refuse les images géantes (mémoire)
+const IMAGE_ACTUALITE_MAX_OCTETS = IMAGE_ENVOYEE_MAX_OCTETS; // 5 Mo envoyés (images_envoyees.php)
+const IMAGE_ACTUALITE_LARGEUR    = 1600;                     // largeur maximale enregistrée
 
 /** État affiché : publiée, programmée (publiée mais date future) ou brouillon. */
 function etatActualite(array $actu): string
@@ -101,69 +101,16 @@ function lireFormulaireActualite(array $post): array
     ], $saisie, ''];
 }
 
-/**
- * Photo envoyée ($_FILES['image']) → [nom du fichier enregistré | null si aucun envoi, erreur ou ''].
- */
+/** Photo envoyée ($_FILES['image']) → [nom du fichier | null si aucun envoi, erreur ou ''] (images_envoyees.php). */
 function enregistrerImageActualite(?array $fichier): array
 {
-    if (!$fichier || ($fichier['error'] ?? UPLOAD_ERR_NO_FILE) === UPLOAD_ERR_NO_FILE) {
-        return [null, ''];
-    }
-    if ($fichier['error'] === UPLOAD_ERR_INI_SIZE || $fichier['error'] === UPLOAD_ERR_FORM_SIZE
-        || (int) $fichier['size'] > IMAGE_ACTUALITE_MAX_OCTETS) {
-        return [null, 'La photo est trop lourde (5 Mo au maximum).'];
-    }
-    if ($fichier['error'] !== UPLOAD_ERR_OK || !is_uploaded_file($fichier['tmp_name'])) {
-        return [null, 'La photo n’a pas pu être envoyée. Réessayez.'];
-    }
-
-    // Type RÉEL du contenu (pas l'extension ni ce que dit le navigateur)
-    $type = (new finfo(FILEINFO_MIME_TYPE))->file($fichier['tmp_name']);
-    $infos = @getimagesize($fichier['tmp_name']);
-    if (!in_array($type, ['image/jpeg', 'image/png', 'image/webp'], true) || !$infos || $infos['mime'] !== $type) {
-        return [null, 'La photo doit être une image JPEG, PNG ou WebP.'];
-    }
-    [$largeur, $hauteur] = $infos;
-    if ($largeur < 1 || $hauteur < 1 || $largeur * $hauteur > IMAGE_ACTUALITE_PIXELS_MAX) {
-        return [null, 'Les dimensions de la photo ne sont pas acceptées.'];
-    }
-
-    $source = match ($type) {
-        'image/jpeg' => @imagecreatefromjpeg($fichier['tmp_name']),
-        'image/png'  => @imagecreatefrompng($fichier['tmp_name']),
-        'image/webp' => @imagecreatefromwebp($fichier['tmp_name']),
-    };
-    if (!$source) {
-        return [null, 'La photo est illisible.'];
-    }
-
-    // Redimensionnement (jamais agrandie) puis réencodage
-    $nouvelleLargeur = min($largeur, IMAGE_ACTUALITE_LARGEUR);
-    $nouvelleHauteur = (int) round($hauteur * $nouvelleLargeur / $largeur);
-    $image = imagecreatetruecolor($nouvelleLargeur, $nouvelleHauteur);
-    imagefill($image, 0, 0, imagecolorallocate($image, 255, 255, 255)); // fond blanc pour les PNG transparents
-    imagecopyresampled($image, $source, 0, 0, 0, 0, $nouvelleLargeur, $nouvelleHauteur, $largeur, $hauteur);
-    imagedestroy($source);
-
-    $dossier = __DIR__ . '/../../' . DOSSIER_IMAGES_ACTUALITES;
-    if (!is_dir($dossier) && !mkdir($dossier, 0755, true)) {
-        imagedestroy($image);
-        return [null, 'Le dossier des photos est introuvable.'];
-    }
-    $webp = function_exists('imagewebp');
-    $nom = bin2hex(random_bytes(16)) . ($webp ? '.webp' : '.jpg');
-    $ok = $webp ? imagewebp($image, "$dossier/$nom", 82) : imagejpeg($image, "$dossier/$nom", 85);
-    imagedestroy($image);
-
-    return $ok ? [$nom, ''] : [null, 'La photo n’a pas pu être enregistrée.'];
+    return enregistrerImageEnvoyee($fichier, DOSSIER_IMAGES_ACTUALITES, IMAGE_ACTUALITE_LARGEUR);
 }
 
 /** Supprime le fichier d'une photo (nom vérifié). */
 function supprimerImageActualite(?string $nom): void
 {
-    if ($nom && preg_match('/^[a-f0-9]{32}\.(jpg|webp)$/', $nom)) {
-        @unlink(__DIR__ . '/../../' . DOSSIER_IMAGES_ACTUALITES . '/' . $nom);
-    }
+    supprimerImageEnvoyee($nom, DOSSIER_IMAGES_ACTUALITES);
 }
 
 /**
