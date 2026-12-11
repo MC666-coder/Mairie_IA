@@ -66,7 +66,10 @@ document.addEventListener("DOMContentLoaded", () => {
         .then(lireJson)
         .then(data => {
             attente(false);
-            addMessage(data.response ?? data.message ?? "Réponse invalide du serveur.", "bot", data.langue);
+            const bulle = addMessage(data.response ?? data.message ?? "Réponse invalide du serveur.", "bot", data.langue);
+            if (Array.isArray(data.liens) && data.liens.length) {
+                afficherLiens(bulle, data.liens);
+            }
             if (data.brouillon) {
                 afficherBrouillon(data.brouillon);
             } else if (data.choix) {
@@ -123,6 +126,33 @@ document.addEventListener("DOMContentLoaded", () => {
         bloc.append(assistant, moiMeme);
         chatWindow.appendChild(bloc);
         chatWindow.scrollTop = chatWindow.scrollHeight;
+    }
+
+    /* ---------------------------------------------------------
+       Liens proposés par l'assistant (pages du site ou sites
+       officiels), déjà vérifiés par le serveur (liensReponseIA).
+       Textes insérés avec textContent ; on revérifie le protocole.
+    --------------------------------------------------------- */
+    function afficherLiens(bulle, liens) {
+        const bloc = document.createElement("div");
+        bloc.className = "liens-assistant";
+        liens.slice(0, 3).forEach(l => {
+            if (typeof l.url !== "string" || typeof l.titre !== "string") return;
+            if (l.externe ? !l.url.startsWith("https://") : !/^[A-Za-z_-]+\.php(\?[a-z_]+=\d+)?$/.test(l.url)) return;
+            const a = document.createElement("a");
+            a.href = l.url;
+            a.textContent = l.titre + (l.externe ? " ↗" : "");
+            if (l.externe) {
+                a.target = "_blank";
+                a.rel = "noopener noreferrer";
+                a.setAttribute("aria-label", l.titre + " (site officiel, nouvel onglet)");
+            }
+            bloc.appendChild(a);
+        });
+        if (bloc.childElementCount) {
+            bulle.appendChild(bloc);
+            chatWindow.scrollTop = chatWindow.scrollHeight;
+        }
     }
 
     function retirerChoix() {

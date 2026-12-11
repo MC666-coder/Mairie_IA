@@ -138,6 +138,10 @@ if ($brouillon !== null && $IA['langue'] !== 'fr'
 
 /* 6. Réponse (le navigateur reçoit le brouillon pour l'afficher et le modifier) */
 $reponse = ['response' => $IA['reponse'], 'intention' => $IA['intention'], 'langue' => $IA['langue']];
+// Liens proposés : déjà filtrés par liensReponseIA() (pages du site et sites officiels seulement)
+if ($IA['liens']) {
+    $reponse['liens'] = $IA['liens'];
+}
 
 // Choix proposé au citoyen : faire sa demande lui-même ou la faire préparer.
 // (pas de choix en même temps qu'un brouillon : il a déjà choisi)
