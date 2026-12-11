@@ -1,5 +1,8 @@
-# Seul chat_agent.php est un endpoint ; les autres fichiers sont des bibliothèques internes
+# Seuls chat_agent.php et analyser_demande.php sont des endpoints ; les autres fichiers sont des bibliothèques internes
 Require all denied
 <Files "chat_agent.php">
+    Require all granted
+</Files>
+<Files "analyser_demande.php">
     Require all granted
 </Files>

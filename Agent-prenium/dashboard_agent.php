@@ -21,6 +21,7 @@ header("Referrer-Policy: strict-origin-when-cross-origin");
    1) Vérification de la session agent
 --------------------------------------------------------- */
 require_once __DIR__ . '/../Backend/Fonctions/acces_demandes.php'; // périmètre selon le profil
+require_once __DIR__ . '/../Backend/Agent_API/analyse_demande_ia.php'; // résumé court de l'analyse IA
 $agent_id = exiger_agent(); // session + profil relu dans la base
 
 /* ---------------------------------------------------------
@@ -108,6 +109,7 @@ $lastRequests = $pdo->prepare("
     d.priorite,
     d.statut,
     d.created_at,
+    d.analyse_ia,
 
     s.id AS service_id,
     s.nom_service AS nom_service,
@@ -137,7 +139,9 @@ $cartesStats = [
     ['En cours',           $stats['en_cours'],         'horloge',         'bg-amber-50 text-amber-600',   'en_cours'],
     ['Résolues',           $stats['resolue'],          'valide',          'bg-marque-50 text-marque-600', 'resolue'],
 ];
-$nbNouvelles = (int) $stats['nouvelle_demandes'];
+// Pas encore prises en charge : « Nouvelle » et « Analysée IA » (l'analyse ne traite pas la demande)
+$nbNouvelles = (int) $stats['nouvelle_demandes'] + (int) $stats['analyse_ia'];
+$ongletNouvelles = (int) $stats['nouvelle_demandes'] > 0 ? 'nouvelle' : 'analyse_ia';
 ?>
 <!DOCTYPE html>
 <html lang="fr">
@@ -175,7 +179,7 @@ $nbNouvelles = (int) $stats['nouvelle_demandes'];
         <!-- Raccourci vers les demandes que personne n'a encore prises en charge -->
         <?php if (!$voitDemandes): ?>
         <?php elseif ($nbNouvelles > 0): ?>
-            <a href="gestion_demandes.php?statut=nouvelle"
+            <a href="gestion_demandes.php?statut=<?= $ongletNouvelles ?>"
                class="inline-flex items-center justify-center gap-2 rounded-xl bg-marque-600 px-4 py-2.5 text-sm font-semibold text-white shadow-sm shadow-marque-900/20 transition hover:bg-marque-700">
                 <?= icone('boite-reception') ?> Traiter les nouvelles demandes
                 <span class="rounded-full bg-white/20 px-2 py-0.5 text-xs font-bold"><?= $nbNouvelles ?></span>
@@ -280,6 +284,12 @@ $nbNouvelles = (int) $stats['nouvelle_demandes'];
                                     <span class="font-medium text-encre-600"><?= eAgent($d['nom_service'] ?? 'Service à déterminer') ?></span>
                                 </p>
                                 <p class="mt-0.5 line-clamp-1 text-sm text-encre-500"><?= eAgent($d['message']) ?></p>
+                                <?php if ($suggestionIA = resumeCourtAnalyseIA($d['analyse_ia'] ?? null)): ?>
+                                    <!-- Proposition de l'IA (non appliquée : la priorité affichée reste celle de la mairie) -->
+                                    <p class="mt-1.5 inline-flex max-w-full items-center gap-1 truncate rounded-full bg-violet-50 px-2 py-0.5 text-xs font-medium text-violet-700 ring-1 ring-violet-600/20">
+                                        <?= icone('assistant') ?> <span class="truncate">IA : <?= eAgent($suggestionIA) ?></span>
+                                    </p>
+                                <?php endif; ?>
                             </div>
                             <div class="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-encre-500 md:block md:space-y-0.5">
                                 <p class="flex items-center gap-1.5"><?= icone('utilisateur') ?> <?= eAgent(trim(($d['prenom_citoyen'] ?? '') . ' ' . ($d['nom_citoyen'] ?? '')) ?: 'Citoyen inconnu') ?></p>

@@ -67,19 +67,23 @@ function sanitizeAgentMessage(string $message, bool $garderAdresses = false): st
 
         // Nom après une formule d'introduction : « Demande de Jean Martin », « message de Sophie »,
         // « de la part de Paul Leroy », « signalé par Marie Dubois », « le citoyen Karim B. »
-        '/\b((?i:(?:demande|message|courrier|courriel|mail|e-mail|réclamation|plainte|signalement|appel|dossier)\s+(?:de|d[\'’]\s?)|de\s+la\s+part\s+de|(?:signalée?|envoyée?|écrite?|rédigée?|déposée?)\s+par|(?:le|la)\s+citoyen(?:ne)?))\s*(?!(?:Service|Mairie|Ville|Nantes|Métropole|CCAS|Police|La|Le|Les|Un|Une)\b)(?:\p{Lu}[\p{L}\'’\-]*\.?\s?){1,3}/u'
+        '/\b((?i:(?:demande|message|courrier|courriel|mail|e-mail|réclamation|plainte|signalement|appel|dossier)\s+(?:de\b|d[\'’]\s?)|de\s+la\s+part\s+de|(?:signalée?|envoyée?|écrite?|rédigée?|déposée?)\s+par|(?:le|la)\s+citoyen(?:ne)?))\s*(?!(?:Service|Mairie|Ville|Nantes|Métropole|CCAS|Police|La|Le|Les|Un|Une)\b)(?:\p{Lu}[\p{L}\'’\-]*\.?\s?){1,3}/u'
             => '$1 [nom] ',
 
         // Nom (avec ou sans majuscule) en début de phrase, juste avant un verbe de demande :
         // « Nathan a fait la demande », « nathan durand a signalé », « Paul se plaint »
         // (« le citoyen a signalé », « il demande »... ne sont pas touchés)
-        '/(^|[.!?;:,«"(]\s*|\b(?:et|que|car|mais)\s+)(?!(?:le|la|les|il|elle|ils|elles|on|qui|je|nous|vous|un|une|ce|cette|mon|ma|mes|son|sa|ses|notre|votre|leur|personne|quelqu|citoyen\p{L}*|voisin\p{L}*|habitant\p{L}*|riverain\p{L}*|usager\p{L}*|administré\p{L}*|agent\p{L}*|service|mairie|police|gendarmerie|pompiers|samu|ccas|enedis|syndic|bailleur|métropole|nantes|école|commerçant\p{L}*|parent\p{L}*)\b)(\p{L}[\p{L}\-]+(?:\s+\p{L}[\p{L}\-]+)?)\s+(?=(?:a|avait|aurait)\s+(?:fait|signalé|demandé|écrit|appelé|envoyé|déposé|rempli|contacté|téléphoné|réclamé|relancé)\b|(?:se\s+plaint|signale|demande|écrit|appelle|réclame|relance)\b)/iu'
+        '/(^|[.!?;:,«"(]\s*|\b(?:et|que|car|mais)\s+)(?!(?:le|la|les|il|elle|ils|elles|on|qui|je|nous|vous|un|une|ce|cette|mon|ma|mes|son|sa|ses|notre|votre|leur|personne|quelqu|citoyen\p{L}*|voisin\p{L}*|habitant\p{L}*|riverain\p{L}*|usager\p{L}*|administré\p{L}*|agent\p{L}*|service|mairie|police|gendarmerie|pompiers|samu|ccas|enedis|syndic|bailleur|métropole|nantes|école|commerçant\p{L}*|parent\p{L}*)\b)(\p{L}[\p{L}\-]+(?:\s+(?!(?:le|la|les|l|un|une|des|du|de|d|sa|son|ses|ce|cette|leur|votre|notre|mon|ma|mes|cet)\b)\p{L}[\p{L}\-]+)?)\s+(?=(?:a|avait|aurait)\s+(?:fait|signalé|demandé|écrit|appelé|envoyé|déposé|rempli|contacté|téléphoné|réclamé|relancé)\b|(?:se\s+plaint|signale|demande|écrit|appelle|réclame|relance)\b)/iu'
             => '$1[nom] ',
 
         // Prénom + NOM en capitales : « Jean DUPONT », « Marie-Claire LE GALL »
         '/\b(?!(?:Le|La|Les|Au|Aux|Du|Des|Un|Une|Mon|Ma|Mes|Ce|Cette|Service|Mairie|Ville|Rue|Pour|Avec|Par)\b)\p{Lu}\p{Ll}[\p{L}\-]*\s+\p{Lu}{2,}(?:[\s\-]\p{Lu}{2,})*\b/u'
             => '[nom]',
     ];
+
+    // Les numéros de demande (« DEM-12 ») ne sont pas des données personnelles :
+    // on les met de côté pour qu'aucune règle ne les prenne pour un nom
+    $message = preg_replace('/\bDEM-(\d{1,9})\b/u', '⟦DEM$1⟧', $message) ?? $message;
 
     foreach ($remplacements as $motif => $remplacement) {
         if ($garderAdresses && $remplacement === '[n°] ') {
@@ -102,5 +106,6 @@ function sanitizeAgentMessage(string $message, bool $garderAdresses = false): st
 
     // Nettoyage des espaces multiples
     $message = preg_replace('/[ \t]{2,}/u', ' ', $message) ?? $message;
+    $message = preg_replace('/⟦DEM(\d{1,9})⟧/u', 'DEM-$1', $message) ?? $message;
     return trim($message);
 }

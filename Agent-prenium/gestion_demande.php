@@ -12,6 +12,7 @@ $agent_id = exiger_agent();
 require_once __DIR__ . '/../Backend/Config/db.php';
 require_once __DIR__ . '/../Backend/Fonctions/icones.php';
 require_once __DIR__ . '/../Backend/Fonctions/acces_demandes.php'; // droits selon le profil
+require_once __DIR__ . '/../Backend/Agent_API/analyse_demande_ia.php'; // bouton « Analyser cette demande »
 
 $erreur = null;
 $success = null;
@@ -79,12 +80,14 @@ if (!$erreur) {
                 c.email_citoyen,
                 c.telephone_citoyen,
                 a.prenom AS agent_prenom,
-                a.nom AS agent_nom
+                a.nom AS agent_nom,
+                CONCAT(ana.prenom, ' ', ana.nom) AS analyse_ia_auteur
             FROM demandes d
             LEFT JOIN types_demandes td ON d.type_id = td.id
             LEFT JOIN services s ON d.service_id = s.id
             LEFT JOIN citoyens c ON d.citoyen_id = c.id
             LEFT JOIN agents a ON d.agent_id = a.id
+            LEFT JOIN agents ana ON d.analyse_ia_par = ana.id
             WHERE d.id = ?
         ");
         $sql->execute([$demande_id]);
@@ -134,6 +137,8 @@ $peutCloturer   = peutCloturerDemande($demande);
 $peutAttribuer  = peutAttribuerDemande($demande);
 $peutPrendre    = !$peutAttribuer && peutPrendreEnCharge($demande);
 $peutReorienter = peutReorienterDemande($demande);
+$peutAnalyser   = peutAnalyserDemande($demande);
+$ficheIA        = !empty($demande['analyse_ia']) ? json_decode($demande['analyse_ia'], true) : null;
 
 $listeAgents = [];
 if ($peutAttribuer) {
@@ -261,9 +266,23 @@ $assigne    = $demande['agent_id'] ? trim(($demande['agent_prenom'] ?? '') . ' '
 
             <!-- Message du citoyen et résumé IA -->
             <section class="carte-agent" aria-labelledby="titre-message">
-                <h2 id="titre-message" class="titre-carte"><?= icone('conversation') ?> Message du citoyen</h2>
+                <div class="flex flex-wrap items-center justify-between gap-2">
+                    <h2 id="titre-message" class="titre-carte"><?= icone('conversation') ?> Message du citoyen</h2>
+                    <?php if ($peutAnalyser && !$ficheIA): ?>
+                        <!-- L'IA reçoit la demande MASQUÉE, préparée par le serveur (analyser_demande.php) -->
+                        <button type="button" data-analyser-demande class="inline-flex items-center gap-1.5 rounded-lg bg-violet-600 px-3 py-1.5 text-sm font-semibold text-white shadow-sm transition hover:bg-violet-700 disabled:opacity-60">
+                            <?= icone('assistant') ?> <span>Analyser cette demande</span>
+                        </button>
+                    <?php endif; ?>
+                </div>
                 <p class="mt-3 text-sm leading-relaxed whitespace-pre-line text-encre-800"><?= eAgent($demande['message']) ?></p>
-                <?php if (!empty($demande['resume_ia'])): ?>
+                <!-- Fiche d'analyse de l'IA (gardée : les collègues la voient sans relancer l'IA) -->
+                <div id="zone-analyse-ia" data-demande-id="<?= (int) $demande_id ?>" aria-live="polite">
+                    <?php if (is_array($ficheIA)):
+                        echo htmlAnalyseIA($ficheIA, dateAgent($demande['analyse_ia_le']), (string) ($demande['analyse_ia_auteur'] ?? 'un agent'), $peutAnalyser);
+                    endif; ?>
+                </div>
+                <?php if (!empty($demande['resume_ia']) && !is_array($ficheIA)): ?>
                     <div class="mt-4 rounded-xl bg-violet-50 p-4 ring-1 ring-violet-600/10">
                         <p class="flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-violet-700"><?= icone('assistant') ?> Résumé de l’IA</p>
                         <p class="mt-1.5 text-sm whitespace-pre-line text-violet-950"><?= eAgent($demande['resume_ia']) ?></p>
@@ -539,6 +558,7 @@ $assigne    = $demande['agent_id'] ? trim(($demande['agent_prenom'] ?? '') . ' '
 <script src="../Frontend/assets/js/historique_notes.js?v=<?= @filemtime(__DIR__ . '/../Frontend/assets/js/historique_notes.js') ?>" defer></script>
 <script src="../Frontend/assets/js/demande.js?v=<?= @filemtime(__DIR__ . '/../Frontend/assets/js/demande.js') ?>" defer></script>
 <script src="assets/js/detail_demande.js?v=<?= @filemtime(__DIR__ . '/assets/js/detail_demande.js') ?>" defer></script>
+<script src="assets/js/analyse_ia.js?v=<?= @filemtime(__DIR__ . '/assets/js/analyse_ia.js') ?>" defer></script>
 
 </body>
 </html>

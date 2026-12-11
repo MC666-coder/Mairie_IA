@@ -20,11 +20,9 @@ require_once __DIR__ . '/gemini.php';
    ni dans les journaux. Les derniers échanges (pseudonymisés) sont gardés
    dans la SESSION pour que l'assistant suive la conversation ; ils sont
    vidés à chaque nouvelle page (assistantAgent(), gabarit_agent.php). */
-require_once __DIR__ . '/../Config/connaissances_commune.php';  // mêmes informations que l'IA citoyen
-require_once __DIR__ . '/../Fonctions/gabarit_agent.php';       // MENU_AGENT (pages du portail)
+require_once __DIR__ . '/contexte_agent.php';  // profil, droits, pages, informations de la commune, limite en base
 
 const HISTORIQUE_AGENT_MAX = 6;          // échanges gardés pour le contexte
-const MESSAGES_AGENT_PAR_HEURE = 100;    // par agent, compté en base (coût de l'IA)
 
 
 
@@ -85,18 +83,10 @@ if (time() - $_SESSION['last_ia_agent_message'] < 1) {
 }
 $_SESSION['last_ia_agent_message'] = time();
 
-$cleAgent = hash('sha256', 'agent-' . $agentId);
-try {
-    $stmt = $pdo->prepare("SELECT COUNT(*) FROM assistant_messages_ip WHERE cle_ip = ? AND cree_le > NOW() - INTERVAL 1 HOUR");
-    $stmt->execute([$cleAgent]);
-    if ((int) $stmt->fetchColumn() >= MESSAGES_AGENT_PAR_HEURE) {
-        http_response_code(429);
-        echo json_encode(['error' => 'Vous avez envoyé beaucoup de messages à l’assistant cette heure-ci. Réessayez un peu plus tard.']);
-        exit();
-    }
-    $pdo->prepare("INSERT INTO assistant_messages_ip (cle_ip) VALUES (?)")->execute([$cleAgent]);
-} catch (PDOException $e) {
-    error_log('chat_agent : limite en base indisponible (migration 028 ?)');
+if (!compterAppelIAAgent($pdo, $agentId, MESSAGES_AGENT_PAR_HEURE)) {
+    http_response_code(429);
+    echo json_encode(['error' => 'Vous avez envoyé beaucoup de messages à l’assistant cette heure-ci. Réessayez un peu plus tard.']);
+    exit();
 }
 
 /* ---------------------------------------
@@ -114,50 +104,9 @@ if ($message === '' || strlen($message) < 2) {
    Construction du contexte IA
 ---------------------------------------- */
 
-// Service de l'agent : lu en base à partir de SA session (jamais fourni
-// par le navigateur, qui pourrait l'usurper).
-$serviceAgent = null;
-$services = [];
-try {
-    $stmt = $pdo->query("SELECT id, nom_service, description_service FROM services WHERE actif = 1 ORDER BY nom_service");
-    foreach ($stmt->fetchAll(PDO::FETCH_ASSOC) as $s) {
-        $services[$s['nom_service']] = $s['description_service'];
-        if ((int) $s['id'] === (int) ($_SESSION['service_id'] ?? 0)) {
-            $serviceAgent = $s['nom_service'];
-        }
-    }
-} catch (PDOException $e) {
-    error_log("chat_agent : lecture des services impossible");
-}
-
-// Profil et droits RÉELS de l'agent (permissions.php) : l'IA ne propose que ce qu'il peut faire
-$profil = profilAgent();
-$droits = '';
-foreach (array_keys(TABLEAU_DROITS) as $ligne) {
-    $case = droitProfil($profil, $ligne);
-    $droits .= "- {$ligne} : " . ($case === '' ? 'non' : $case) . "\n";
-}
-// Pages du portail que l'agent voit dans son menu
-$pages = '';
-foreach (MENU_AGENT as [$fichier, $libelle, , $permissions]) {
-    if (!$permissions || peutUnDe($permissions)) {
-        $pages .= "- {$libelle} ({$fichier})\n";
-    }
-}
-
-$context = [
-    'agent' => [
-        'role'    => $agentRole,
-        'profil'  => libelleProfil($profil),
-        'service' => $serviceAgent ?? 'non renseigné',
-    ],
-    'droits'        => $droits,
-    'pages'         => $pages,
-    'connaissances' => connaissancesCommune($pdo),
-    'historique'    => $_SESSION['chat_agent_historique'] ?? [],
-    // Liste officielle des services de la commune (pour le routage)
-    'services' => $services,
-];
+// Profil, droits, pages, service et informations de la commune : lus côté serveur (contexte_agent.php)
+$context = contexteAgentConnecte($pdo);
+$context['historique'] = $_SESSION['chat_agent_historique'] ?? [];
 
 /* sécurisation et passage à l'action */
 $action = $data['action'] ?? 'free_prompt';
