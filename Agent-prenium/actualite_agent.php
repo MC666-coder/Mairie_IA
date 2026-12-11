@@ -18,6 +18,7 @@ exiger_permission('publier_actualites');
 
 require_once __DIR__ . '/../Backend/Config/db.php';
 require_once __DIR__ . '/../Backend/Fonctions/actualites_agent.php';
+require_once __DIR__ . '/../Backend/Fonctions/panneau_redaction_ia.php'; // aide à la rédaction (IA)
 
 $stmt = $pdo->prepare("
     SELECT a.nom AS nom_agent, a.prenom AS prenom_agent, a.role, a.niveau_acces, s.nom_service AS Nom_service
@@ -122,6 +123,7 @@ $titrePage = $actu ? 'Modifier l’actualité' : 'Nouvelle actualité';
                     <textarea id="contenu" name="contenu" required rows="12" maxlength="<?= LIMITES_ACTUALITE['contenu'] ?>"
                               class="champ-agent mt-1 w-full" aria-describedby="aide-contenu"><?= eAgent($saisie['contenu']) ?></textarea>
                     <p id="aide-contenu" class="mt-1 text-xs text-encre-500">Laissez une ligne vide entre deux paragraphes.</p>
+                    <?= boutonPlusClairIA() ?>
                 </div>
             </fieldset>
 
@@ -195,7 +197,8 @@ $titrePage = $actu ? 'Modifier l’actualité' : 'Nouvelle actualité';
         </form>
 
         <!-- ============ ÉTAT ET ACTIONS ============ -->
-        <aside class="flex flex-col gap-4 lg:sticky lg:top-8" aria-label="Publication">
+        <aside class="flex flex-col gap-4 lg:sticky lg:top-8 lg:max-h-[calc(100vh-4rem)] lg:overflow-y-auto" aria-label="Publication">
+            <?= panneauRedactionIA('actualite', ['titre' => 'titre', 'resume' => 'resume', 'texte' => 'contenu'], $jeton) ?>
             <div class="carte-agent">
                 <h2 class="titre-carte"><?= icone('megaphone') ?> Sur le site</h2>
                 <p class="mt-2 text-sm text-encre-600">
@@ -250,5 +253,6 @@ $titrePage = $actu ? 'Modifier l’actualité' : 'Nouvelle actualité';
 
 <?= finPageAgent() ?>
 <script src="assets/js/actualite_agent.js?v=<?= @filemtime(__DIR__ . '/assets/js/actualite_agent.js') ?>" defer></script>
+<script src="assets/js/redaction_ia.js?v=<?= @filemtime(__DIR__ . '/assets/js/redaction_ia.js') ?>" defer></script>
 </body>
 </html>

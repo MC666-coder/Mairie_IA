@@ -21,6 +21,7 @@
 @source "../../../Backend/Fonctions/actualites_agent.php";
 @source "../../../Backend/Fonctions/jeu_agent.php";
 @source "../../../Backend/Agent_API/analyse_demande_ia.php";
+@source "../../../Backend/Fonctions/panneau_redaction_ia.php";
 
 @theme {
     /* Couleur de marque : émeraude */

@@ -17,6 +17,7 @@ exiger_permission('envoyer_newsletter');
 
 require_once __DIR__ . '/../Backend/Config/db.php';
 require_once __DIR__ . '/../Backend/Fonctions/newsletter.php';
+require_once __DIR__ . '/../Backend/Fonctions/panneau_redaction_ia.php'; // aide à la rédaction (IA)
 
 $stmt = $pdo->prepare("
     SELECT a.nom AS nom_agent, a.prenom AS prenom_agent, a.role, a.niveau_acces, a.email, s.nom_service AS Nom_service
@@ -93,6 +94,7 @@ $inactif = $modifiable ? '' : 'disabled';
                         <textarea id="contenu" name="contenu" required rows="14" maxlength="<?= NEWSLETTER_LIMITES['contenu'] ?>"
                                   class="champ-agent mt-1 w-full" aria-describedby="aide-contenu"><?= eAgent($saisie['contenu']) ?></textarea>
                         <p id="aide-contenu" class="mt-1 text-xs text-encre-500">Laissez une ligne vide entre deux paragraphes. L’en-tête de la mairie, le lien vers le site et le lien « Se désinscrire » sont ajoutés automatiquement.</p>
+                        <?php if ($modifiable): ?><?= boutonPlusClairIA() ?><?php endif; ?>
                     </div>
                 </fieldset>
                 <?php if ($modifiable): ?>
@@ -121,7 +123,10 @@ $inactif = $modifiable ? '' : 'disabled';
             <?php endif; ?>
         </div>
 
-        <aside class="flex flex-col gap-4 lg:sticky lg:top-8" aria-label="Envoi">
+        <aside class="flex flex-col gap-4 lg:sticky lg:top-8 lg:max-h-[calc(100vh-4rem)] lg:overflow-y-auto" aria-label="Envoi">
+            <?php if ($modifiable): ?>
+                <?= panneauRedactionIA('newsletter', ['objet' => 'sujet', 'texte' => 'contenu'], $jeton) ?>
+            <?php endif; ?>
             <div class="carte-agent">
                 <h2 class="titre-carte"><?= icone('courrier') ?> Envoi</h2>
                 <?php if (!$lettre): ?>
@@ -166,6 +171,9 @@ $inactif = $modifiable ? '' : 'disabled';
     </div>
 </main>
 
+<?php if ($modifiable): ?>
+<script src="assets/js/redaction_ia.js?v=<?= @filemtime(__DIR__ . '/assets/js/redaction_ia.js') ?>" defer></script>
+<?php endif; ?>
 <?= finPageAgent() ?>
 </body>
 </html>
