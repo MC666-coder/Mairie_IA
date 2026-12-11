@@ -77,7 +77,7 @@ $tableau = donneesTableauCitoyen($pdo, $citoyenId);
                    script-src 'self';
                    object-src 'none';
                    base-uri 'self';
-                   frame-ancestors 'none';">
+">
 
 </head>
 
@@ -175,8 +175,9 @@ $tableau = donneesTableauCitoyen($pdo, $citoyenId);
     <header id="chatbot-header">
         <span class="chatbot-avatar"><?= icone('assistant') ?></span>
         <div class="chatbot-identite">
-            <h2 id="chatbot-titre">Assistant de la mairie</h2>
-            <p><span class="chatbot-pastille"></span> En ligne · répond en quelques secondes</p>
+            <!-- Règlement européen sur l'IA : la personne doit savoir qu'elle échange avec une IA (visible en permanence) -->
+            <h2 id="chatbot-titre">Assistant IA de la mairie</h2>
+            <p><span class="chatbot-pastille"></span> Intelligence artificielle · vérifiez les informations importantes auprès de la mairie</p>
         </div>
         <button type="button" id="chatbot-fermer" aria-label="Fermer l’assistant"><?= icone('fermer') ?></button>
     </header>
@@ -184,8 +185,9 @@ $tableau = donneesTableauCitoyen($pdo, $citoyenId);
     <div id="chat-window" role="log" aria-live="polite" aria-label="Conversation avec l’assistant">
         <!-- Accueil : retiré dès le premier message (chatbot.js) -->
         <div class="message bot-message">
-            Bonjour <?= htmlspecialchars($citoyen['prenom_citoyen'] ?? '', ENT_QUOTES, 'UTF-8') ?> ! Je peux répondre à vos questions sur la mairie
-            et préparer une demande pour vous. Que puis-je faire ?
+            Bonjour <?= htmlspecialchars($citoyen['prenom_citoyen'] ?? '', ENT_QUOTES, 'UTF-8') ?> ! Je suis l’assistant d’accueil de la mairie,
+            une intelligence artificielle. Je peux répondre à vos questions sur la mairie et préparer une demande que vous relirez
+            avant de l’envoyer. Que puis-je faire ?
         </div>
         <div id="chat-suggestions" class="chat-suggestions">
             <button type="button" data-suggestion="Quels sont les horaires de la mairie ?">Horaires de la mairie</button>

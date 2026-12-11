@@ -73,7 +73,7 @@ function e(?string $texte): string
                    script-src 'self';
                    object-src 'none';
                    base-uri 'self';
-                   frame-ancestors 'none';">
+">
 </head>
 <body>
 <div class="page-wrapper">
@@ -83,7 +83,7 @@ function e(?string $texte): string
     <main id="content_portail_citoyen" class="page-detail">
         <div class="mx-auto max-w-3xl text-left">
 
-            <a href="Actualités.php" class="-ml-2 inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 text-sm font-semibold text-slate-600 no-underline transition hover:bg-white hover:text-[#003b8e]">
+            <a href="Actualites.php" class="-ml-2 inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 text-sm font-semibold text-slate-600 no-underline transition hover:bg-white hover:text-[#003b8e]">
                 <?= icone('fleche-gauche') ?> Toutes les actualités
             </a>
 
@@ -92,7 +92,7 @@ function e(?string $texte): string
                     <span class="mx-auto grid size-12 place-items-center rounded-2xl bg-slate-100 text-2xl text-slate-400"><?= icone('megaphone') ?></span>
                     <h1 class="m-0 mt-4 text-xl font-extrabold text-slate-900">Actualité introuvable</h1>
                     <p class="m-0 mt-2 text-sm text-slate-500">Cette actualité n’existe pas ou n’est plus publiée.</p>
-                    <a href="Actualités.php" class="mt-5 inline-flex items-center gap-2 rounded-full bg-[#003b8e] px-5 py-2.5 text-sm font-semibold text-white no-underline hover:bg-[#002a66]">Voir les actualités</a>
+                    <a href="Actualites.php" class="mt-5 inline-flex items-center gap-2 rounded-full bg-[#003b8e] px-5 py-2.5 text-sm font-semibold text-white no-underline hover:bg-[#002a66]">Voir les actualités</a>
                 </div>
             <?php else: ?>
 

@@ -72,7 +72,7 @@ if ($evenement) {
                    script-src 'self';
                    object-src 'none';
                    base-uri 'self';
-                   frame-ancestors 'none';">
+">
 </head>
 <body>
 <div class="page-wrapper">

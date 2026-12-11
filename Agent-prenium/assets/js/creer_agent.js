@@ -1,7 +1,7 @@
 /* ============================================================
    CRÉER UN AGENT (Agent-prenium/inscription_agent.php)
    Aperçu de la fiche rempli en direct pendant la saisie.
-   Le serveur revérifie tout (traitement_création_agent.php).
+   Le serveur revérifie tout (traitement_creation_agent.php).
 ============================================================ */
 (function () {
     const form = document.getElementById("form-creer-agent");

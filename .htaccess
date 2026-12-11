@@ -13,6 +13,16 @@ Options -Indexes
 
     # Dossiers internes (dépendances, dumps SQL, scripts, sources front)
     RewriteRule "^(vendor|sql|node_modules|scripts|tests)(/|$)" - [F,L]
+
+    # Anciennes adresses avec accents (fichiers renommés le 11/12/2026) : redirection
+    # permanente vers le nouveau nom, pour les favoris et les liens déjà partagés
+    # (%1 = chemin du site, pour que la redirection marche dans n'importe quel dossier)
+    RewriteCond %{REQUEST_URI} !/Actualites\.php$
+    RewriteCond %{REQUEST_URI} ^(.*/)Frontend/
+    RewriteRule "^Frontend/Actualit[^/]+s\.php$" %1Frontend/Actualites.php [R=301,L]
+    RewriteCond %{REQUEST_URI} !/acces_chatbot\.php$
+    RewriteCond %{REQUEST_URI} ^(.*/)Frontend/
+    RewriteRule "^Frontend/acc[^/]+s_chatbot\.php$" %1Frontend/acces_chatbot.php [R=301,L,QSA]
 </IfModule>
 
 # Journaux, dumps, configuration et documentation interne
@@ -22,3 +32,12 @@ Options -Indexes
 <FilesMatch "^(composer|package|package-lock)\.json$">
     Require all denied
 </FilesMatch>
+
+# En-têtes de sécurité (aussi envoyés par PHP : Backend/Config/entetes_securite.php,
+# car WampServer désactive mod_headers ; ici ils couvrent aussi les fichiers statiques)
+<IfModule mod_headers.c>
+    Header always set X-Content-Type-Options "nosniff"
+    Header always set X-Frame-Options "DENY"
+    Header always set Referrer-Policy "strict-origin-when-cross-origin"
+    Header always set Permissions-Policy "camera=(), microphone=(), geolocation=(), payment=()"
+</IfModule>

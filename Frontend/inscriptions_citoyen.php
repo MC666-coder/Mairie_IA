@@ -39,7 +39,7 @@ $valeur = fn(string $cle): string => (string) ($saisie[$cle] ?? '');
                    script-src 'self';
                    object-src 'none';
                    base-uri 'self';
-                   frame-ancestors 'none';">
+">
 </head>
 
 <body>

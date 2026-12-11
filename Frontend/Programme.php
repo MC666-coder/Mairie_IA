@@ -46,7 +46,7 @@ if (isset($_SESSION['programme_vu']) && $_SESSION['programme_vu'] === true) {
 
         <div class="actions-accueil">
             <a href="valider_programme.php" class="btn-submit">Découvrir le site</a>
-            <a href="accès_chatbot.php" class="btn-submit">Parler au ChatBot</a>
+            <a href="acces_chatbot.php" class="btn-submit">Parler au ChatBot</a>
         </div>
 
     </main>

@@ -65,7 +65,7 @@ function e(?string $texte): string
                    script-src 'self';
                    object-src 'none';
                    base-uri 'self';
-                   frame-ancestors 'none';">
+">
 </head>
 
 <body>

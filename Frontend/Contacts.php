@@ -32,7 +32,7 @@ $moyens = [
         'titre' => 'Demander à l’assistant',
         'texte' => 'Pour une question rapide : horaires, démarches, bon service à contacter. Il peut aussi préparer votre demande.',
         'atout' => 'Réponse immédiate, 24h/24',
-        'lien'  => 'accès_chatbot.php',
+        'lien'  => 'acces_chatbot.php',
         'action' => 'Ouvrir l’assistant',
     ],
     [

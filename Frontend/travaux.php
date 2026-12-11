@@ -79,7 +79,7 @@ $v = fn (string $f) => @filemtime(__DIR__ . '/' . $f);
                    connect-src 'self' https://tiles.openfreemap.org;
                    object-src 'none';
                    base-uri 'self';
-                   frame-ancestors 'none';">
+">
     <script type="module" src="assets/js/carte_travaux.js?v=<?= $v('assets/js/carte_travaux.js') ?>"></script>
 </head>
 <body>

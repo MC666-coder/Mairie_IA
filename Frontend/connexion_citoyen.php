@@ -44,7 +44,7 @@ unset($_SESSION['login_email_citoyen']);
                    script-src 'self';
                    object-src 'none';
                    base-uri 'self';
-                   frame-ancestors 'none';">
+">
 </head>
 
 <body>

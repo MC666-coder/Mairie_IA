@@ -167,8 +167,10 @@ flowchart LR
 | XSS | Échappement à l'affichage côté serveur, `textContent` côté navigateur, Content Security Policy |
 | Fichiers déposés | Vérification du **type réel** du contenu, taille limitée, nom aléatoire sur le disque, exécution PHP désactivée dans le dossier |
 | Exposition de fichiers | Listes blanches `.htaccess` : seuls les points d'entrée prévus sont accessibles |
+| En-têtes HTTP | Envoyés sur toutes les pages par le serveur : anti-clickjacking (`frame-ancestors`, `X-Frame-Options`), `nosniff`, `Referrer-Policy`, `Permissions-Policy` (caméra, micro, position coupés) |
 | Abus | Limitation du nombre de messages et d'envois |
 | Injection de prompt | Le texte du citoyen est traité comme une donnée, jamais comme une instruction |
+| Transparence de l'IA | La fenêtre indique en permanence « Assistant IA » et invite à vérifier les informations importantes (règlement européen sur l'IA) |
 | Triche au jeu | Les réponses restent sur le serveur, qui vérifie chaque proposition ; les énigmes verrouillées ne sont pas envoyées au navigateur |
 
 **RGPD :** les noms, coordonnées et données de santé sont masqués avant tout envoi à l'IA ; aucune conversation n'est conservée en base ; les journaux ne contiennent aucune donnée personnelle ; des migrations purgent les données des anciennes versions.

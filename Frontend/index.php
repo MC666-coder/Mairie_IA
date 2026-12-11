@@ -274,7 +274,7 @@ $weatherIcon = $weatherIcons[$weatherCode] ?? "🌡️";
                         </div>
                         <h3>Actualités</h3>
                         <p>Suivez les informations et annonces municipales.</p>
-                        <a href="Actualités.php" class="service-btn">Voir les actualités</a>
+                        <a href="Actualites.php" class="service-btn">Voir les actualités</a>
                     </div>
 
                     <!-- Contact & horaires -->

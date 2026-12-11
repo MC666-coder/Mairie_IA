@@ -33,7 +33,7 @@ require_once __DIR__ . '/../Backend/Fonctions/gabarit_public.php';
                    script-src 'self';
                    object-src 'none';
                    base-uri 'self';
-                   frame-ancestors 'none';">
+">
 </head>
 
 <body>

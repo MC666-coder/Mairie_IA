@@ -1,4 +1,5 @@
 <?php
+require_once __DIR__ . '/entetes_securite.php'; // en-têtes de sécurité HTTP de toutes les pages
 
 require_once __DIR__ . '/env.php';
 

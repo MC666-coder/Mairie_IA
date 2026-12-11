@@ -7,7 +7,7 @@
    la PROGRAMME (elle apparaît seule à cette date).
    Photos : Frontend/uploads/actualites/ (nom aléatoire, réencodées
    par le serveur, voir actualites_agent.php).
-   Utilisé par : Frontend/Actualités.php, Frontend/actualite_details.php,
+   Utilisé par : Frontend/Actualites.php, Frontend/actualite_details.php,
    Frontend/index.php (bandeau), Agent-prenium/*actualite*.php
    ========================================================= */
 

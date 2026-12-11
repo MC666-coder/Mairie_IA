@@ -1,4 +1,5 @@
 <?php
+require_once __DIR__ . '/entetes_securite.php'; // en-têtes de sécurité HTTP de toutes les pages
 /* ---------------------------------------------------------
    Configuration du cookie de session
    - lifetime = 0 → détruit à la fermeture du navigateur

@@ -88,7 +88,7 @@ if (!isset($niveaux[$saisie['niveau_acces']])) {
         </div>
     <?php endif; ?>
 
-    <form id="form-creer-agent" action="traitement_création_agent.php" method="POST" autocomplete="off"
+    <form id="form-creer-agent" action="traitement_creation_agent.php" method="POST" autocomplete="off"
           class="mt-6 grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_320px]">
 
         <!-- CSRF -->

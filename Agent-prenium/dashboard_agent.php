@@ -15,7 +15,7 @@ header("X-Frame-Options: DENY");
 header("X-Content-Type-Options: nosniff");
 header("X-XSS-Protection: 1; mode=block");
 header("Referrer-Policy: strict-origin-when-cross-origin");
-header("Content-Security-Policy: frame-ancestors 'none';");
+// frame-ancestors (anti-clickjacking) : envoyé pour toutes les pages par Backend/Config/entetes_securite.php
 
 /* ---------------------------------------------------------
    1) Vérification de la session agent

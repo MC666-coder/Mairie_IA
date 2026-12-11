@@ -74,7 +74,7 @@ unset($_SESSION['actualite_message']);
             <p class="mt-1 text-sm text-encre-500">Les annonces de la mairie, affichées sur la page Actualités et dans le bandeau de l’accueil.</p>
         </div>
         <div class="flex flex-wrap gap-2">
-            <a href="../Frontend/Actualités.php" target="_blank" rel="noopener"
+            <a href="../Frontend/Actualites.php" target="_blank" rel="noopener"
                class="inline-flex items-center gap-1.5 rounded-xl bg-white px-4 py-2.5 text-sm font-semibold text-encre-700 ring-1 ring-encre-900/10 transition hover:bg-encre-50">
                 <?= icone('lien') ?> Voir la page publique
             </a>

@@ -94,7 +94,7 @@ function e(?string $texte): string
                    script-src 'self';
                    object-src 'none';
                    base-uri 'self';
-                   frame-ancestors 'none';">
+">
 </head>
 
 <body>
@@ -147,7 +147,7 @@ function e(?string $texte): string
 
             <!-- Toujours visible : l'assistant oriente vers le bon service -->
             <li class="min-w-0">
-                <a href="accès_chatbot.php"
+                <a href="acces_chatbot.php"
                    class="flex h-full flex-col items-center justify-center gap-2 rounded-3xl border-2 border-dashed border-[#003b8e]/25 bg-white/60 p-6 text-center no-underline transition hover:border-[#003b8e]/50 hover:bg-white">
                     <span class="grid size-11 place-items-center rounded-2xl bg-gradient-to-br from-[#003b8e] to-indigo-600 text-xl text-white shadow-md">
                         <?= icone('assistant') ?>

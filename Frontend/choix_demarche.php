@@ -19,7 +19,7 @@ demarrerSessionPublique(); // agent ou citoyen connecté : bons boutons dans l'e
                    script-src 'self';
                    object-src 'none';
                    base-uri 'self';
-                   frame-ancestors 'none';">
+">
 </head>
 
 <body>

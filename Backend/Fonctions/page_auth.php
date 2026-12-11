@@ -27,7 +27,7 @@ function debutPageAuth(string $titreOnglet, string $titreBandeau, string $sousTi
     <meta name="referrer" content="no-referrer">
     <meta http-equiv="Content-Security-Policy"
           content="default-src 'self'; img-src 'self' data:; style-src 'self' 'unsafe-inline';
-                   script-src 'self'; object-src 'none'; base-uri 'self'; frame-ancestors 'none';">
+                   script-src 'self'; object-src 'none'; base-uri 'self';">
 </head>
 <body>
 <div class="page-wrapper">
