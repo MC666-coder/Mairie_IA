@@ -28,6 +28,46 @@ const LIBELLES_TYPE_ACTION = [
     'other'       => 'Autre',
 ];
 
+/**
+ * Mention ajoutée à l'historique quand l'action vient d'un bouton
+ * « À appliquer en un clic » de la fiche d'analyse IA : l'IA a proposé,
+ * l'agent connecté a validé (contrôle humain).
+ *
+ * Le navigateur DEMANDE la mention (POST origine=ia), mais c'est le
+ * SERVEUR qui l'accorde : seulement si la fiche gardée en base propose
+ * bien cette action-là. Une action manuelle ne peut donc pas se faire
+ * passer pour une proposition de l'IA (ni l'inverse être attribuée à l'IA).
+ *
+ * @param string $cle     statut | priorite | reorienter | note
+ * @param string $valeur  nouveau statut, nouvelle priorité, nom du nouveau service ('' pour la note)
+ */
+function mentionOrigineIA(PDO $pdo, int $demandeId, string $cle, string $valeur = ''): string
+{
+    if (($_POST['origine'] ?? '') !== 'ia') {
+        return '';
+    }
+    $stmt = $pdo->prepare("SELECT analyse_ia FROM demandes WHERE id = ?");
+    $stmt->execute([$demandeId]);
+    $json = $stmt->fetchColumn();
+    $fiche = $json ? json_decode((string) $json, true) : null;
+    if (!is_array($fiche)) {
+        return '';
+    }
+    $proposee = match ($cle) {
+        'statut'     => ($fiche['statut_propose'] ?? null) === $valeur,
+        'priorite'   => ($fiche['priorite'] ?? null) === $valeur,
+        'reorienter' => empty($fiche['service_actuel_correct']) && ($fiche['service'] ?? null) === $valeur,
+        'note'       => ($fiche['resume'] ?? '') !== '',  // texte modifiable par l'agent : il faut une fiche
+        default      => false,
+    };
+    return $proposee ? mentionOrigineIATexte() : '';
+}
+
+function mentionOrigineIATexte(): string
+{
+    return ' — proposé par l’IA, validé par l’agent';
+}
+
 /** Enregistre une action dans l'historique de la demande. */
 function journaliserAction(PDO $pdo, int $demandeId, int $agentId, string $action, ?string $details = null): void
 {

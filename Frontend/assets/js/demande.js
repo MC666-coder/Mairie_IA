@@ -329,9 +329,35 @@ document.addEventListener("DOMContentLoaded", () => {
             // Historique : seulement si les messages ou les documents ont changé
             const signature = (document.getElementById("messages-timeline")?.dataset.signature || "")
                             + "|" + (document.getElementById("pj-citoyen-count")?.textContent || "");
-            if (signatureAuto && signature !== signatureAuto) rafraichirHistorique();
+            if (signatureAuto && signature !== signatureAuto) {
+                rafraichirHistorique();
+                window.rafraichirActionsIA?.(); // nouveau message du citoyen : la fiche IA peut être périmée
+            }
             signatureAuto = signature;
         }, 15000);
+    }
+
+    /* Priorité (Modifier_priorite.php) : badge en haut de page + historique */
+    const formPriorite = document.getElementById("form-priorite");
+    if (formPriorite) {
+        formPriorite.addEventListener("submit", function (e) {
+            e.preventDefault();
+            const choix = document.getElementById("priorite").selectedOptions[0];
+            const formData = new FormData();
+            formData.append("demande_id", this.dataset.demandeId);
+            formData.append("priorite", choix.value);
+            ajaxAction("../Backend/ajax/Modifier_priorite.php", formData, () => {
+                const badge = document.getElementById("badge-priorite");
+                if (badge) {
+                    const span = document.createElement("span");
+                    span.className = choix.dataset.classe || "";
+                    span.textContent = "Priorité " + choix.textContent.trim().toLowerCase();
+                    badge.replaceChildren(span);
+                }
+                rafraichirHistorique();
+                window.rafraichirActionsIA?.(); // boutons de l'IA en direct (analyse_ia.js)
+            });
+        });
     }
 
     const formStatut = document.getElementById("form-statut");
@@ -368,6 +394,7 @@ document.addEventListener("DOMContentLoaded", () => {
                     }
 
                     rafraichirHistorique();
+                    window.rafraichirActionsIA?.(); // boutons de l'IA en direct (analyse_ia.js)
                 }
             );
         });
@@ -407,6 +434,7 @@ document.addEventListener("DOMContentLoaded", () => {
                     }
 
                     rafraichirHistorique();
+                    window.rafraichirActionsIA?.(); // « Insérer le message » dépend de l'agent assigné
                 }
             );
         });

@@ -19,11 +19,14 @@
 
 require_once __DIR__ . '/sanitize.php';
 require_once __DIR__ . '/../Fonctions/acces_demandes.php';
+require_once __DIR__ . '/../Fonctions/historique_demande.php'; // mentionOrigineIATexte()
+require_once __DIR__ . '/../Fonctions/gabarit_agent.php';   // STATUTS_AGENT (libellés « En cours »…)
 
 const ANALYSE_IA_LISTE_MAX = 4;      // éléments par liste de la fiche
 const ANALYSE_IA_TEXTE_MAX = 300;    // caractères par élément
 const SIMILAIRES_JOURS = 14;         // fenêtre de recherche des signalements similaires
 const PRIORITES_IA = ['haute', 'normale', 'basse'];
+const STATUTS_PROPOSES_IA = ['en_cours', 'en_attente'];  // l'IA ne propose jamais de clôturer
 
 /** Analyser = voir la demande ET pouvoir la traiter ou l'orienter (pas l'élu en lecture seule). */
 function peutAnalyserDemande(array $demande): bool
@@ -192,8 +195,134 @@ function lireFicheIA(string $reponse, array $services, array $similaires): ?arra
         'vigilance' => $liste($brut['vigilance'] ?? []),
         'actions' => $liste($brut['actions'] ?? []),
         'similaires' => array_values(array_unique($ids)),
+        'statut_propose' => in_array($brut['statut_propose'] ?? null, STATUTS_PROPOSES_IA, true) ? $brut['statut_propose'] : null,
+        'message_propose' => messageFicheIA($brut['message_propose'] ?? ''),
         'confiance' => max(0, min(100, (int) ($brut['confiance'] ?? 0))),
     ];
+}
+
+/** Projet de message au citoyen : filtre des données personnelles, retours à la ligne gardés, longueur bornée. */
+function messageFicheIA(mixed $v): string
+{
+    $v = is_scalar($v) ? (string) $v : '';
+    $v = preg_replace('/[\x00-\x09\x0B-\x1F\x7F]+/u', ' ', $v) ?? '';
+    $lignes = array_map(fn ($l) => trim(sanitizeAgentMessage(str_replace(['**', '`'], '', $l))), explode("\n", $v));
+    return mb_substr(trim(preg_replace("/\n{3,}/", "\n\n", implode("\n", $lignes)) ?? ''), 0, 1200);
+}
+
+/** Texte de la note interne proposée (le même texte sert à savoir si elle a déjà été ajoutée). */
+function noteAnalyseIA(array $fiche): string
+{
+    return 'Analyse IA (proposition validée par l’agent) : ' . $fiche['resume'];
+}
+
+/**
+ * Actions applicables en un clic sous la fiche (modèle 1 : un bouton par
+ * ligne, confirmation qui montre « avant → après »). Seulement ce que le
+ * profil de l'agent permet, et seulement ce qui changerait vraiment quelque
+ * chose. Chaque action passe par le traitement HABITUEL du portail
+ * (droits, jeton CSRF, historique, notification au citoyen) avec
+ * origine=ia : l'historique note « proposé par l'IA, validé par l'agent ».
+ *
+ * @param array $demande  id, statut, priorite, service_id, agent_id, nom_service
+ * @return list<array{cle:string, libelle:string, detail:string, avertissement:string, url:string, champs:array, type:string}>
+ */
+function actionsAnalyseIA(PDO $pdo, array $fiche, array $demande): array
+{
+    $id = (int) $demande['id'];
+    $libelleStatut = fn (string $s) => STATUTS_AGENT[$s][0] ?? $s;
+    $actions = [];
+    $traiter = peutTraiterDemande($demande);
+
+    // 1. Statut (update_statut.php) : jamais pour rouvrir ou clôturer
+    $statut = $fiche['statut_propose'] ?? null;
+    if ($statut && $traiter && $statut !== $demande['statut']
+        && in_array($demande['statut'], ['nouvelle', 'analyse_ia', 'en_cours', 'en_attente'], true)) {
+        $actions[] = [
+            'cle' => 'statut',
+            'libelle' => 'Passer en « ' . $libelleStatut($statut) . ' »',
+            'detail' => 'Statut : ' . $libelleStatut((string) $demande['statut']) . ' → ' . $libelleStatut($statut),
+            'avertissement' => 'Le citoyen sera prévenu automatiquement.',
+            'url' => '../Backend/ajax/update_statut.php?id=' . $id,
+            'champs' => ['statut' => $statut],
+            'type' => 'appliquer',
+        ];
+    }
+
+    // 2. Priorité (Modifier_priorite.php). Monter la priorité : toujours proposé.
+    //    La baisser : seulement si aucun agent ne l'a déjà choisie (choix humain prioritaire).
+    $rang = ['basse' => 0, 'normale' => 1, 'haute' => 2, 'urgente' => 3];
+    $baisse = ($rang[$fiche['priorite']] ?? 1) < ($rang[$demande['priorite']] ?? 1);
+    if ($baisse) {
+        $choisie = $pdo->prepare("SELECT COUNT(*) FROM historique_demandes WHERE demande_id = ? AND action = 'Changement de priorité'");
+        $choisie->execute([$id]);
+        $baisse = (int) $choisie->fetchColumn() > 0;  // vrai = un agent a choisi : on ne propose pas de baisser
+    }
+    if ($traiter && $fiche['priorite'] !== $demande['priorite'] && !$baisse) {
+        $actions[] = [
+            'cle' => 'priorite',
+            'libelle' => 'Priorité ' . $fiche['priorite'],
+            'detail' => 'Priorité : ' . $demande['priorite'] . ' → ' . $fiche['priorite'],
+            'avertissement' => 'Visible des agents seulement ; le citoyen n’est pas prévenu.',
+            'url' => '../Backend/ajax/Modifier_priorite.php',
+            'champs' => ['demande_id' => $id, 'priorite' => $fiche['priorite']],
+            'type' => 'appliquer',
+        ];
+    }
+
+    // 3. Réorientation (Reorienter_demande.php)
+    if (!empty($fiche['service']) && empty($fiche['service_actuel_correct']) && peutReorienterDemande($demande)) {
+        $stmt = $pdo->prepare("SELECT id FROM services WHERE nom_service = ? AND actif = 1");
+        $stmt->execute([$fiche['service']]);
+        $serviceId = (int) $stmt->fetchColumn();
+        if ($serviceId > 0 && $serviceId !== (int) $demande['service_id']) {
+            $actions[] = [
+                'cle' => 'reorienter',
+                'libelle' => 'Réorienter vers ' . $fiche['service'],
+                'detail' => 'Service : ' . ($demande['nom_service'] ?? 'aucun') . ' → ' . $fiche['service'],
+                'avertissement' => 'La demande quitte l’agent assigné ; le citoyen sera prévenu automatiquement.',
+                'url' => '../Backend/ajax/Reorienter_demande.php',
+                'champs' => ['demande_id' => $id, 'service_id' => $serviceId],
+                'type' => 'appliquer',
+            ];
+        }
+    }
+
+    // 4. Note interne avec le résumé (Ajouter_note.php), modifiable par l'agent avant l'ajout ;
+    //    plus proposée une fois qu'une note venant de cette analyse a été ajoutée
+    //    (repérée dans l'historique par la mention « proposé par l'IA », le texte ayant pu être modifié)
+    $note = noteAnalyseIA($fiche);
+    $deja = $pdo->prepare("SELECT COUNT(*) FROM historique_demandes h JOIN demandes d ON d.id = h.demande_id
+                           WHERE h.demande_id = ? AND h.action = 'Ajout d''une note interne'
+                             AND h.details LIKE ? AND h.created_at >= COALESCE(d.analyse_ia_le, '1970-01-01')");
+    $deja->execute([$id, '%' . trim(mentionOrigineIATexte())]);
+    if ($traiter && (int) $deja->fetchColumn() === 0) {
+        $actions[] = [
+            'cle' => 'note',
+            'libelle' => 'Ajouter le résumé en note interne',
+            'detail' => $note,
+            'modifiable' => 'note',  // champ envoyé avec le texte corrigé par l'agent
+            'avertissement' => 'Visible des agents seulement. Vous pouvez modifier le texte avant de l’ajouter.',
+            'url' => '../Backend/ajax/Ajouter_note.php?id=' . $id,
+            'champs' => ['note' => $note],
+            'type' => 'appliquer',
+        ];
+    }
+
+    // 5. Message au citoyen : seulement REMPLIR la zone de texte (rien n'est envoyé) ;
+    //    seul l'agent assigné peut écrire au citoyen
+    if (($fiche['message_propose'] ?? '') !== '' && demandeAMoi($demande)) {
+        $actions[] = [
+            'cle' => 'message',
+            'libelle' => 'Insérer le message proposé',
+            'detail' => $fiche['message_propose'],
+            'avertissement' => 'Le message est seulement placé dans « Votre message au citoyen » : relisez-le et envoyez-le vous-même.',
+            'url' => '',
+            'champs' => [],
+            'type' => 'inserer',
+        ];
+    }
+    return $actions;
 }
 
 /** Une ligne courte pour les listes (tableau de bord) : « priorité haute proposée · 1 signalement similaire ». */
@@ -218,7 +347,7 @@ function resumeCourtAnalyseIA(?string $json): ?string
  * Bloc HTML de la fiche (page d'une demande). Tout est échappé ici :
  * le même rendu sert à l'affichage de la page et à la réponse du bouton.
  */
-function htmlAnalyseIA(array $fiche, string $le, string $par, bool $peutRelancer): string
+function htmlAnalyseIA(array $fiche, string $le, string $par, bool $peutRelancer, string $blocActions = ''): string
 {
     $e = fn ($v) => htmlspecialchars((string) $v, ENT_QUOTES, 'UTF-8');
     $h = '<div class="mt-4 rounded-xl bg-violet-50 p-4 ring-1 ring-violet-600/10 text-sm text-violet-950" id="analyse-ia">';
@@ -255,6 +384,7 @@ function htmlAnalyseIA(array $fiche, string $le, string $par, bool $peutRelancer
         $h .= implode(', ', $liens) . '</dd>';
     }
     $h .= '</dl>';
+    $h .= $blocActions;
     $h .= '<p class="mt-3 flex flex-wrap items-center justify-between gap-2 text-xs text-violet-700"><span>Analyse demandée par ' . $e($par) . ' le ' . $e($le)
         . ' · confiance ' . (int) $fiche['confiance'] . ' %</span>';
     if ($peutRelancer) {
@@ -262,4 +392,65 @@ function htmlAnalyseIA(array $fiche, string $le, string $par, bool $peutRelancer
     }
     $h .= '</p></div>';
     return $h;
+}
+
+/** Modèle 1 : un bouton par action, confirmation « avant → après » juste en dessous. */
+function htmlActionsIA(array $actions, string $avertissement = ''): string
+{
+    // Conteneur toujours présent : analyse_ia.js le remplace en direct (actions_analyse_ia.php)
+    if (!$actions) {
+        return '<div id="actions-ia">' . $avertissement . '</div>';
+    }
+    $e = fn ($v) => htmlspecialchars((string) $v, ENT_QUOTES, 'UTF-8');
+    $h = '<div id="actions-ia" class="mt-4 border-t border-violet-600/15 pt-3">' . $avertissement . '<p class="text-xs font-bold uppercase tracking-wider text-violet-700">À appliquer en un clic</p><ul class="mt-1">';
+    foreach ($actions as $a) {
+        $inserer = $a['type'] === 'inserer';
+        $h .= '<li class="border-b border-violet-600/10 py-2 last:border-0" data-action-ia="' . $e($a['cle']) . '" data-url="' . $e($a['url']) . '" data-champs="' . $e(json_encode($a['champs'], JSON_UNESCAPED_UNICODE)) . '">';
+        $h .= '<div class="flex items-center justify-between gap-3"><span>' . $e($a['libelle']) . '</span>';
+        $h .= '<button type="button" data-ouvrir-action class="shrink-0 rounded-lg px-3 py-1 text-xs font-semibold '
+            . ($inserer ? 'bg-white text-violet-700 ring-1 ring-violet-600/30 hover:bg-violet-100' : 'bg-violet-600 text-white hover:bg-violet-700')
+            . '">' . ($inserer ? 'Insérer' : 'Appliquer') . '</button></div>';
+        // Confirmation : ce qui va changer, avant de l'appliquer
+        $h .= '<div data-confirmation hidden class="mt-2 rounded-lg bg-white p-3 text-encre-800 ring-1 ring-violet-600/20">';
+        if (!empty($a['modifiable'])) {
+            // Texte préparé par l'IA, modifiable : c'est le texte du champ qui sera envoyé
+            $h .= '<label class="text-xs font-semibold text-violet-800" for="ia-' . $e($a['cle']) . '">Texte (modifiable)</label>'
+                . '<textarea id="ia-' . $e($a['cle']) . '" rows="4" maxlength="2000" class="champ-agent mt-1 w-full resize-y text-sm" data-texte-modifiable="' . $e($a['modifiable']) . '">' . $e($a['detail']) . '</textarea>';
+        } else {
+            $h .= '<p class="' . ($inserer ? 'whitespace-pre-line' : 'font-semibold') . '" data-texte-action>' . $e($a['detail']) . '</p>';
+        }
+        $h .= '<p class="mt-1 text-xs text-encre-500">' . $e($a['avertissement']) . ' Noté dans l’historique : proposé par l’IA, validé par vous.</p>';
+        $h .= '<div class="mt-2 flex gap-2"><button type="button" data-confirmer-action class="rounded-lg bg-violet-600 px-3 py-1 text-xs font-semibold text-white hover:bg-violet-700 disabled:opacity-60">'
+            . ($inserer ? 'Insérer dans le message' : 'Confirmer') . '</button>'
+            . '<button type="button" data-annuler-action class="rounded-lg px-3 py-1 text-xs font-semibold text-encre-600 ring-1 ring-encre-900/10 hover:bg-encre-50">Annuler</button></div>';
+        $h .= '<p data-resultat-action class="mt-2 text-xs" aria-live="polite"></p></div></li>';
+    }
+    return $h . '</ul></div>';
+}
+
+/**
+ * Fiche périmée : le citoyen a écrit depuis l'analyse. Les propositions
+ * reposent alors sur un dossier incomplet : on le signale (en direct,
+ * avec la liste des boutons) et on invite à relancer l'analyse.
+ */
+function avertissementFicheIA(PDO $pdo, array $demande): string
+{
+    $stmt = $pdo->prepare("SELECT COUNT(*) FROM messages_demandes m JOIN demandes d ON d.id = m.demande_id
+                           WHERE m.demande_id = ? AND m.auteur_type = 'citoyen' AND m.created_at > d.analyse_ia_le");
+    $stmt->execute([(int) $demande['id']]);
+    $n = (int) $stmt->fetchColumn();
+    if ($n === 0) {
+        return '';
+    }
+    $texte = $n === 1 ? 'Le citoyen a écrit 1 nouveau message' : "Le citoyen a écrit $n nouveaux messages";
+    return '<p class="mb-3 rounded-lg bg-amber-50 p-2.5 text-xs font-semibold text-amber-800 ring-1 ring-amber-600/20" data-fiche-perimee>'
+        . $texte . ' depuis cette analyse : les propositions peuvent ne plus être à jour.'
+        . (peutAnalyserDemande($demande) ? ' <button type="button" class="underline" data-analyser-demande>Relancer l’analyse</button>' : '')
+        . '</p>';
+}
+
+/** Bloc complet « À appliquer en un clic » : avertissement de fiche périmée + boutons permis. */
+function htmlBlocActionsIA(PDO $pdo, array $fiche, array $demande): string
+{
+    return htmlActionsIA(actionsAnalyseIA($pdo, $fiche, $demande), avertissementFicheIA($pdo, $demande));
 }

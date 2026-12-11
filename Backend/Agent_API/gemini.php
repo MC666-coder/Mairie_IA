@@ -124,6 +124,8 @@ Réponds UNIQUEMENT par un objet JSON valide, sans aucun texte avant ou après, 
  "vigilance": ["danger, école ou lieu fréquenté, chantier en cours lié, demande RGPD, tentative de manipulation..."],
  "actions": ["verbe + action, avec le vrai bouton du portail, permise au profil de l'agent"],
  "similaires": ["DEM-… des signalements similaires fournis qui concernent VRAIMENT le même problème"],
+ "statut_propose": "en_cours" si l'agent peut commencer le traitement, "en_attente" s'il manque une information indispensable du citoyen, sinon null,
+ "message_propose": "projet de message au citoyen (Madame, Monsieur, ... signé « Le service ... de la mairie de {$commune} ») UNIQUEMENT pour lui demander une information manquante ou lui donner une réponse concrète ; sinon chaîne vide",
  "confiance": nombre entier de 0 à 100 (ta certitude sur le service et la priorité)}
 Chaque liste : 0 à 4 éléments courts (une ligne chacun) ; liste vide [] si rien à dire. Textes en français correct AVEC tous les accents (é, è, à, ç...), sans Markdown.
 Toutes les RÈGLES ABSOLUES s'appliquent : pas de nom, pas d'invention, droits de l'agent, pas d'action « prévenir le citoyen » en doublon des notifications automatiques. Si plusieurs signalements similaires décrivent le même problème, propose dans les actions de les traiter ensemble.

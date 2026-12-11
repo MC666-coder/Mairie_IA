@@ -111,8 +111,10 @@ $agent = $pdo->prepare("SELECT CONCAT(prenom, ' ', nom) FROM agents WHERE id = ?
 $agent->execute([$agentId]);
 $statut = $pdo->prepare("SELECT statut FROM demandes WHERE id = ?");
 $statut->execute([$demandeId]);
+$demande['statut'] = (string) $statut->fetchColumn();
 
 echo json_encode([
-    'html'   => htmlAnalyseIA($fiche, date('d/m/Y à H\hi'), (string) $agent->fetchColumn(), true),
-    'statut' => (string) $statut->fetchColumn(),
+    // Fiche + boutons « À appliquer en un clic » permis à cet agent (modèle 1)
+    'html'   => htmlAnalyseIA($fiche, date('d/m/Y à H\hi'), (string) $agent->fetchColumn(), true, htmlBlocActionsIA($pdo, $fiche, $demande)),
+    'statut' => $demande['statut'],
 ], JSON_UNESCAPED_UNICODE);

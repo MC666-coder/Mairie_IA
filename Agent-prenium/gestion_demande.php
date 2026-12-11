@@ -252,7 +252,8 @@ $assigne    = $demande['agent_id'] ? trim(($demande['agent_prenom'] ?? '') . ' '
         <div class="flex flex-wrap items-center gap-2">
             <!-- .statut : mise à jour par demande.js après un changement de statut -->
             <span class="statut statut-<?= eAgent($demande['statut']) ?>"><?= eAgent(STATUTS_AGENT[$demande['statut']][0] ?? $demande['statut']) ?></span>
-            <span class="rounded-full bg-white px-3 py-1 text-sm ring-1 ring-encre-900/5"><?= textePriorite($demande['priorite']) ?></span>
+            <!-- #badge-priorite : mis à jour par demande.js après un changement de priorité -->
+            <span id="badge-priorite" class="rounded-full bg-white px-3 py-1 text-sm ring-1 ring-encre-900/5"><?= textePriorite($demande['priorite']) ?></span>
         </div>
     </div>
 
@@ -279,7 +280,7 @@ $assigne    = $demande['agent_id'] ? trim(($demande['agent_prenom'] ?? '') . ' '
                 <!-- Fiche d'analyse de l'IA (gardée : les collègues la voient sans relancer l'IA) -->
                 <div id="zone-analyse-ia" data-demande-id="<?= (int) $demande_id ?>" aria-live="polite">
                     <?php if (is_array($ficheIA)):
-                        echo htmlAnalyseIA($ficheIA, dateAgent($demande['analyse_ia_le']), (string) ($demande['analyse_ia_auteur'] ?? 'un agent'), $peutAnalyser);
+                        echo htmlAnalyseIA($ficheIA, dateAgent($demande['analyse_ia_le']), (string) ($demande['analyse_ia_auteur'] ?? 'un agent'), $peutAnalyser, htmlBlocActionsIA($pdo, $ficheIA, $demande));
                     endif; ?>
                 </div>
                 <?php if (!empty($demande['resume_ia']) && !is_array($ficheIA)): ?>
@@ -422,6 +423,19 @@ $assigne    = $demande['agent_id'] ? trim(($demande['agent_prenom'] ?? '') . ' '
                         <?php if (!$peutCloturer): ?>
                             <p class="mt-1.5 text-xs text-encre-500">Une fois la demande « Résolue », votre responsable la clôture.</p>
                         <?php endif; ?>
+                    </form>
+
+                    <!-- Priorité (Modifier_priorite.php) : interne à la mairie, le citoyen n'est pas prévenu -->
+                    <form id="form-priorite" class="mt-4" data-demande-id="<?= (int) $demande_id ?>">
+                        <label for="priorite" class="etiquette-agent">Priorité</label>
+                        <div class="mt-1 flex gap-2">
+                            <select name="priorite" id="priorite" required class="champ-agent min-w-0 flex-1">
+                                <?php foreach (PRIORITES_AGENT as $cle => [$libelle, $couleur]): ?>
+                                    <option value="<?= $cle ?>" data-classe="<?= eAgent($couleur) ?>" <?= $demande['priorite'] === $cle ? 'selected' : '' ?>><?= eAgent($libelle) ?></option>
+                                <?php endforeach; ?>
+                            </select>
+                            <button type="submit" class="bouton-agent">Modifier</button>
+                        </div>
                     </form>
                 <?php elseif ($peutTraiter): ?>
                     <p class="mt-3 flex items-start gap-2 text-xs text-encre-500"><?= icone('cadenas', 'mt-0.5 shrink-0') ?> Demande clôturée : seul le responsable du service (ou la direction) peut la rouvrir.</p>

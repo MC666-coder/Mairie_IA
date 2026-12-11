@@ -10,6 +10,7 @@ header('Content-Type: application/json; charset=utf-8');
 
 require_once __DIR__ . '/../Config/db.php';
 require_once __DIR__ . '/../Fonctions/notifications_citoyen.php'; // notification + e-mail au citoyen
+require_once __DIR__ . '/../Fonctions/historique_demande.php';     // mentionOrigineIA()
 
 // Vérification ID demande
 if (!isset($_GET['id']) || !is_numeric($_GET['id'])) {
@@ -90,7 +91,7 @@ try {
         $demande_id,
         $agent_id,
         "Changement de statut",
-        "Nouveau statut : {$nouveau_statut}"
+        "Nouveau statut : {$nouveau_statut}" . mentionOrigineIA($pdo, $demande_id, 'statut', (string) $nouveau_statut)
     ]);
 
     // HTML pour la timeline historique

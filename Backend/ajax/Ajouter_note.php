@@ -9,6 +9,7 @@ error_reporting(E_ALL);
 header('Content-Type: application/json; charset=utf-8');
 
 require_once __DIR__ . '/../Config/db.php';
+require_once __DIR__ . '/../Fonctions/historique_demande.php'; // mentionOrigineIA()
 
 
 
@@ -72,7 +73,7 @@ try {
         $demande_id,
         $agent_id,
         "Ajout d'une note interne",
-        $note
+        $note . mentionOrigineIA($pdo, $demande_id, 'note')
     ]);
 
     // HTML pour la timeline des notes
