@@ -26,14 +26,6 @@ exigerCitoyen();
 $citoyenId = (int) $_SESSION['citoyen_id'];
 
 /* ---------------------------------------
-   Chatbot : nouvelle page = nouvelle conversation.
-   La fenêtre du chat est vide à l'affichage : l'historique gardé côté
-   serveur doit l'être aussi, sinon l'IA « se souviendrait » d'échanges
-   que le citoyen ne voit plus (et reproduirait d'anciennes réponses).
----------------------------------------- */
-unset($_SESSION['chat_ia_historique'], $_SESSION['brouillon_demande']);
-
-/* ---------------------------------------
    Récupération sécurisée du citoyen
 ---------------------------------------- */
 
@@ -165,69 +157,9 @@ $tableau = donneesTableauCitoyen($pdo, $citoyenId);
 
 </div>
 
-<script src="assets/js/chatbot.js?v=<?= @filemtime(__DIR__ . '/assets/js/chatbot.js') ?>"></script>
 <script src="assets/js/tableau_citoyen.js?v=<?= @filemtime(__DIR__ . '/assets/js/tableau_citoyen.js') ?>"></script>
 
-<!-- ASSISTANT IA : fenêtre flottante au-dessus du bouton.
-     Hors de <main> : l'animation d'apparition de <main> fausserait sa position fixe. (08-chatbot.css, chatbot.js, click_chatbot.js) -->
-<section id="chatbot" class="chatbot-hidden" role="dialog" aria-labelledby="chatbot-titre" aria-hidden="true"
-         data-user="<?= htmlspecialchars((string)$citoyenId) ?>">
-    <header id="chatbot-header">
-        <span class="chatbot-avatar"><?= icone('assistant') ?></span>
-        <div class="chatbot-identite">
-            <!-- Règlement européen sur l'IA : la personne doit savoir qu'elle échange avec une IA (visible en permanence) -->
-            <h2 id="chatbot-titre">Assistant IA de la mairie</h2>
-            <p><span class="chatbot-pastille"></span> Intelligence artificielle · vérifiez les informations importantes auprès de la mairie</p>
-        </div>
-        <button type="button" id="chatbot-fermer" aria-label="Fermer l’assistant"><?= icone('fermer') ?></button>
-    </header>
-
-    <div id="chat-window" role="log" aria-live="polite" aria-label="Conversation avec l’assistant">
-        <!-- Accueil : retiré dès le premier message (chatbot.js) -->
-        <div class="message bot-message">
-            Bonjour <?= htmlspecialchars($citoyen['prenom_citoyen'] ?? '', ENT_QUOTES, 'UTF-8') ?> ! Je suis l’assistant d’accueil de la mairie,
-            une intelligence artificielle. Je peux répondre à vos questions sur la mairie et préparer une demande que vous relirez
-            avant de l’envoyer. Que puis-je faire ?
-        </div>
-        <div id="chat-suggestions" class="chat-suggestions">
-            <button type="button" data-suggestion="Quels sont les horaires de la mairie ?">Horaires de la mairie</button>
-            <button type="button" data-suggestion="Comment inscrire mon enfant à la cantine ?">Inscription à la cantine</button>
-            <button type="button" data-suggestion="Je veux signaler un lampadaire en panne.">Signaler un problème</button>
-            <button type="button" data-suggestion="Comment obtenir un acte de naissance ?">Acte de naissance</button>
-        </div>
-    </div>
-
-    <div id="ia-loading" style="display:none;" aria-live="polite">
-        <span class="points-attente"><span></span><span></span><span></span></span>
-        L’assistant rédige sa réponse…
-    </div>
-
-    <div id="chat-input">
-        <label for="message" class="sr-only">Votre message</label>
-        <input type="text" id="message" maxlength="500" autocomplete="off"
-               placeholder="Écrivez dans votre langue… / Write in any language…" dir="auto">
-        <button id="send" type="button" aria-label="Envoyer le message"><?= icone('envoyer') ?></button>
-    </div>
-</section>
-
-<!-- BOUTON FLOTTANT IA : bulle pour ouvrir, croix quand la fenêtre est ouverte -->
-<button id="ia-toggle-btn" class="ia-floating-btn" type="button" aria-controls="chatbot" aria-expanded="false">
-    <!-- Tête de robot animée (08-chatbot.css) : on comprend tout de suite que c'est l'IA -->
-    <span class="icone-ouvrir">
-        <svg class="robot" width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="currentColor"
-             stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">
-            <g class="robot-antenne"><path d="M12 8V4"/><circle cx="12" cy="3" r="1" fill="currentColor"/></g>
-            <rect x="4" y="8" width="16" height="12" rx="3"/>
-            <path d="M2 14h2"/><path d="M20 14h2"/>
-            <g class="robot-yeux"><path d="M9 13v2"/><path d="M15 13v2"/></g>
-        </svg>
-    </span>
-    <span class="icone-fermer"><?= icone('fermer') ?></span>
-</button>
-
-<script src="assets/js/click_chatbot.js?v=<?= @filemtime(__DIR__ . '/assets/js/click_chatbot.js') ?>"></script>
-
-
+<!-- L’assistant IA est ajouté par piedDePage() (Backend/Fonctions/assistant_ia.php) -->
 <?= piedDePage() ?>
 
 </body>

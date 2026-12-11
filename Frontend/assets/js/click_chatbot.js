@@ -1,5 +1,5 @@
 /* ============================================================
-   Ouverture / fermeture de l'assistant IA (espace citoyen)
+   Ouverture / fermeture de l'assistant IA (toutes les pages publiques)
    - bouton rond : ouvre / ferme (il devient une croix quand c'est ouvert)
    - croix de l'en-tête et touche Échap : ferment
    - arrivée avec ?assistant=ouvert (depuis « Accès au chatbot ») :

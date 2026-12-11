@@ -17,6 +17,8 @@ require_once __DIR__ . '/icones.php';
 require_once __DIR__ . '/carte_profil.php';
 require_once __DIR__ . '/session_citoyen.php'; // agentConnecte()
 require_once __DIR__ . '/../Config/app.php';    // NOM_COMMUNE, coordonnées de la mairie (.env)
+require_once __DIR__ . '/horaires_mairie.php';  // horaires du pied de page
+require_once __DIR__ . '/assistant_ia.php';     // assistant IA ajouté par piedDePage()
 
 /**
  * Ouvre la session d'une page publique (mêmes réglages de cookie que les autres pages),
@@ -317,12 +319,13 @@ function piedDePage(): string
         . '<div><p class="' . $titre . '">Nous trouver</p><ul class="m-0 flex list-none flex-col gap-3 p-0">'
         . '<li class="flex gap-2">' . icone('position', 'mt-1 text-slate-400') . '<span>Mairie de ' . nomCommune() . '<br>' . htmlspecialchars(MAIRIE_ADRESSE, ENT_QUOTES, 'UTF-8') . '</span></li>'
         . '<li class="flex gap-2">' . icone('telephone', 'mt-1 text-slate-400') . '<span>' . htmlspecialchars(MAIRIE_TELEPHONE, ENT_QUOTES, 'UTF-8') . '</span></li>'
-        . '<li class="flex gap-2">' . icone('horloge', 'mt-1 text-slate-400') . '<span>Lun–Ven : 9h–12h / 14h–17h<br>Samedi : 9h–12h</span></li>'
+        . '<li class="flex gap-2">' . icone('horloge', 'mt-1 text-slate-400') . '<span>' . ucfirst(htmlspecialchars(horairesLisibles(), ENT_QUOTES, 'UTF-8')) . '</span></li>'
         . '</ul></div>'
         . '</div>'
         . '<div class="border-t border-slate-200">'
         . '<div class="mx-auto flex max-w-6xl flex-col gap-2 px-6 py-5 text-xs text-slate-500 sm:flex-row sm:items-center sm:justify-between">'
         . '<span>&copy; ' . date('Y') . ' Mairie de ' . nomCommune() . ' · Site de démonstration, non officiel</span>'
         . '<span>Liberté · Égalité · Fraternité</span>'
-        . '</div></div></footer>';
+        . '</div></div></footer>'
+        . assistantIA();   // assistant IA des citoyens, sur toutes les pages publiques (sauf le jeu)
 }

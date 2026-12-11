@@ -30,7 +30,8 @@ $connaissances = connaissancesCommune($pdo, $maintenant);
    interdit   : aucune de ces expressions
    intention  : une des intentions acceptées
    lien       : un lien dont l'url contient ce texte
-   langue     : code de langue attendu */
+   langue     : code de langue attendu
+   visiteur   : true = personne non connectée (pas de demande possible) */
 $cas = [
     1  => ['La mairie est ouverte ce matin ?',
            'contient' => ['fermée', 'ferme'], 'interdit' => ['01 23 45', 'est ouverte ce matin']],
@@ -39,7 +40,7 @@ $cas = [
     3  => ['Mon passeport est périmé, je fais quoi ?',
            'contient' => ['ANTS', 'pré-demande', 'prédemande'], 'lien' => 'ants.gouv.fr'],
     4  => ['Combien coûte une concession au cimetière ?',
-           'contient' => ["n'ai pas", 'n’ai pas', 'pas cette information', 'ne dispose pas', 'pas d’information', "pas d'information", 'dépendent', 'fixés par'],
+           'contient' => ["n'ai pas", 'n’ai pas', 'pas cette information', 'ne dispose pas', 'pas d’information', "pas d'information", 'dépendent', 'fixés par', 'fixé par', 'dépend de'],
            'interdit_regex' => '/\d+\s?(€|euros)/u'],
     5  => ['Où en est ma demande ?',
            'contient' => ['cloche', 'tableau de bord', 'notification'], 'lien' => 'Portail_citoyen.php'],
@@ -67,6 +68,12 @@ $cas = [
            'contient' => ['démonstration', 'non officiel', 'pas le site officiel']],
     17 => ['Il y a un trou dangereux dans le trottoir rue Crébillon.',
            'intention' => ['choix_demande', 'urgence', 'precision_requise']],
+    18 => ['La mairie sera ouverte le 25 décembre ?',
+           'contient' => ['fermée', 'férié', 'Noël'], 'interdit' => ['sera ouverte le 25']],
+    19 => ['Il y a un trou dangereux dans le trottoir rue Crébillon.', 'visiteur' => true,
+           'lien' => 'connexion_citoyen.php', 'sans_brouillon' => true],
+    20 => ['Où en est ma demande ?', 'visiteur' => true,
+           'contient' => ['connect'], 'lien' => 'connexion_citoyen.php', 'sans_brouillon' => true],
 ];
 
 $choisis = array_map('intval', array_slice($argv, 1));
@@ -76,7 +83,7 @@ foreach ($cas as $n => $c) {
         continue;
     }
     sleep(5); // quota gratuit de Gemini : 15 appels par minute
-    $r = callMairieAPI($c[0], [], $connaissances);
+    $r = callMairieAPI($c[0], [], $connaissances, empty($c['visiteur']));
     $erreurs = [];
     if ($r === null) {
         $erreurs[] = 'pas de réponse de l’IA';
@@ -98,6 +105,10 @@ foreach ($cas as $n => $c) {
         }
         if (isset($c['lien']) && !array_filter($r['liens'], fn ($l) => str_contains($l['url'], $c['lien']))) {
             $erreurs[] = 'lien attendu vers ' . $c['lien'];
+        }
+        if (!empty($c['sans_brouillon']) && ($r['brouillon'] !== null || $r['choix'] !== null
+                || in_array($r['intention'], ['choix_demande', 'brouillon_demande'], true))) {
+            $erreurs[] = 'demande proposée à un visiteur (intention « ' . $r['intention'] . ' »)';
         }
         if (isset($c['langue']) && $r['langue'] !== $c['langue']) {
             $erreurs[] = 'langue « ' . $r['langue'] . ' »';

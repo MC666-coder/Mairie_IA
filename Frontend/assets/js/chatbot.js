@@ -12,7 +12,9 @@ document.addEventListener("DOMContentLoaded", () => {
     const sendBtn = document.getElementById("send");
     const input = document.getElementById("message");
     const chatWindow = document.getElementById("chat-window");
-    const jeton = document.querySelector('meta[name="csrf-token"]')?.content ?? "";
+    // Jeton anti-CSRF : porté par la fenêtre du chat (assistant_ia.php)
+    const jeton = document.getElementById("chatbot")?.dataset.jeton
+        ?? document.querySelector('meta[name="csrf-token"]')?.content ?? "";
 
     if (!loader || !sendBtn || !input || !chatWindow) {
         return;

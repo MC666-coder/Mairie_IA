@@ -26,6 +26,7 @@ const MENU_AGENT = [
     'actualites' => ['gestion_actualites.php', 'Actualités',           'megaphone',       ['publier_actualites']],
     'newsletter' => ['gestion_newsletter.php', 'Newsletter',           'courrier',        ['envoyer_newsletter']],
     'jeu'        => ['gestion_jeu.php',        'Jeu du patrimoine',    'trophee',         ['gerer_jeu']],
+    'connaissances' => ['connaissances_ia.php', 'Ce que sait l’IA',     'ampoule',         ['gerer_connaissances_ia']],
     'travaux'    => ['gestion_travaux.php',    'Travaux',              'cone',            ['gerer_travaux', 'gerer_travaux_voirie']],
     'agents'     => ['gestion_agents.php',     'Agents et droits',     'groupe',          ['gerer_agents']],
     'rgpd'       => ['donnees_personnelles.php', 'Données personnelles', 'cadenas',       ['rgpd']],

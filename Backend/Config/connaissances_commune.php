@@ -33,7 +33,9 @@ const PAGES_SITE_IA = [
     'Actualites.php'                => 'actualités de la mairie',
     'Newsletter.php'                => 'inscription à la newsletter (confirmation par e-mail)',
     'Portail_citoyen.php'           => 'tableau de bord du citoyen : ses demandes et ses notifications (cloche)',
-    'nouvelle_demande.php'          => 'créer une demande soi-même',
+    'nouvelle_demande.php'          => 'créer une demande soi-même (compte nécessaire)',
+    'connexion_citoyen.php'         => 'se connecter à son espace citoyen',
+    'choix_inscription.php'         => 'créer un compte citoyen (gratuit)',
     'Jeu-enigme.php'                => 'jeu du patrimoine (quiz)',
     'mes_donnees.php'               => 'mes données personnelles : télécharger ou demander l’effacement (RGPD)',
     'politique-confidentialite.php' => 'politique de confidentialité',
@@ -51,16 +53,13 @@ function dateHeureLisible(DateTimeImmutable $d): string
          . $d->format('Y') . ' à ' . $d->format('G\hi');
 }
 
-/** « du lundi au vendredi, de 8h30 à 12h00 et de 13h30 à 17h00 » */
-function horairesLisibles(): string
+/** « - Prochains jours fériés (mairie fermée) : vendredi 25/12/2026 (Noël), ... » */
+function texteFermeturesFeriees(DateTimeImmutable $maintenant): string
 {
-    $noms = [1 => 'lundi', 2 => 'mardi', 3 => 'mercredi', 4 => 'jeudi', 5 => 'vendredi', 6 => 'samedi', 7 => 'dimanche'];
-    $jours = JOURS_OUVERTS;
-    $suite = $jours === range(min($jours), max($jours));
-    $texteJours = $suite ? 'du ' . $noms[min($jours)] . ' au ' . $noms[max($jours)]
-                         : implode(', ', array_map(fn ($j) => $noms[$j], $jours));
-    $creneaux = array_map(fn ($c) => 'de ' . heureLisible($c[0]) . ' à ' . heureLisible($c[1]), CRENEAUX);
-    return $texteJours . ', ' . implode(' et ', $creneaux);
+    $jours = ['', 'lundi', 'mardi', 'mercredi', 'jeudi', 'vendredi', 'samedi', 'dimanche'];
+    $liste = array_map(fn ($f) => $jours[(int) $f['date']->format('N')] . ' ' . $f['date']->format('d/m/Y') . ' (' . $f['nom'] . ')',
+                       prochainesFermeturesFeriees($maintenant));
+    return $liste ? '- Prochains jours fériés (mairie fermée) : ' . implode(', ', $liste) . "\n" : '';
 }
 
 /**
@@ -94,6 +93,7 @@ function connaissancesCommune(PDO $pdo, ?DateTimeImmutable $maintenant = null): 
         . '- Téléphone de l’accueil : ' . MAIRIE_TELEPHONE . "\n"
         . '- E-mail : ' . MAIRIE_EMAIL . "\n"
         . '- Horaires d’ouverture : ' . horairesLisibles() . " ; fermée les week-ends et jours fériés.\n"
+        . texteFermeturesFeriees($maintenant)
         . '- Délégué à la protection des données (RGPD) : ' . DPO_EMAIL . "\n"
         . "- Ce site est un SITE DE DÉMONSTRATION, NON OFFICIEL : les coordonnées ci-dessus sont fictives.";
 

@@ -91,7 +91,7 @@ const PERMISSIONS_PROFILS = [
         'voir_toutes_demandes', 'traiter_toutes_demandes', 'attribuer_toutes_demandes', 'reorienter_demande',
         'cloturer_toutes_demandes',
         'proposer_evenement', 'publier_tous_evenements', 'modifier_tous_evenements',
-        'publier_actualites', 'envoyer_newsletter', 'gerer_jeu',
+        'publier_actualites', 'envoyer_newsletter', 'gerer_jeu', 'gerer_connaissances_ia',
         'gerer_travaux',
         'statistiques_globales',
     ],
@@ -99,7 +99,7 @@ const PERMISSIONS_PROFILS = [
         'voir_toutes_demandes', 'traiter_toutes_demandes', 'attribuer_toutes_demandes', 'reorienter_demande',
         'cloturer_toutes_demandes',
         'proposer_evenement', 'publier_tous_evenements', 'modifier_tous_evenements',
-        'publier_actualites', 'envoyer_newsletter', 'gerer_jeu',
+        'publier_actualites', 'envoyer_newsletter', 'gerer_jeu', 'gerer_connaissances_ia',
         'gerer_travaux',
         'statistiques_globales',
     ],
@@ -116,10 +116,11 @@ const PERMISSIONS_PROFILS = [
     ],
     'accueil' => [
         'voir_demandes_a_orienter', 'reorienter_demande',
+        'gerer_connaissances_ia',
     ],
     'communication' => [
         'proposer_evenement', 'publier_tous_evenements', 'modifier_tous_evenements',
-        'publier_actualites', 'envoyer_newsletter', 'gerer_jeu',
+        'publier_actualites', 'envoyer_newsletter', 'gerer_jeu', 'gerer_connaissances_ia',
     ],
     // Lecture seule : des chiffres, jamais le détail des demandes (données personnelles)
     'elu' => [
@@ -145,6 +146,7 @@ const TABLEAU_DROITS = [
     'Écrire et publier les actualités'      => ['publier_actualites', null, ''],
     'Écrire et envoyer la newsletter'       => ['envoyer_newsletter', null, ''],
     'Questions du jeu du patrimoine'        => ['gerer_jeu', null, ''],
+    'Fiches de l’assistant IA des citoyens' => ['gerer_connaissances_ia', null, ''],
     'Statistiques de toute la mairie'       => ['statistiques_globales', null, ''],
     'Chantiers sur la carte des travaux'    => ['gerer_travaux', 'gerer_travaux_voirie', 'service Voirie'],
     'RGPD : données des citoyens, journaux' => ['rgpd', null, ''],

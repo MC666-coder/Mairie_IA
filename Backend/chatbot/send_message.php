@@ -2,6 +2,12 @@
 /* =========================================================
    Chatbot citoyen : envoi d'un message à l'IA d'accueil
    ---------------------------------------------------------
+   - Ouvert à tous (assistant sur toutes les pages publiques) :
+       visiteur non connecté → questions seulement, jamais de brouillon ;
+       citoyen connecté      → peut aussi préparer une demande.
+     Le serveur décide du mode (session), jamais le navigateur.
+   - Anti-abus : par session ET par adresse IP (table assistant_messages_ip,
+     empreinte SHA-256, effacée après 24 h).
    - Aucune donnée n'est écrite en base : le fil de discussion vit
      dans la session (supprimé à la déconnexion ou après inactivité).
    - Si l'IA prépare une demande, le brouillon est vérifié puis gardé
@@ -17,7 +23,9 @@ require_once __DIR__ . '/../Config/connaissances_commune.php';
 require_once __DIR__ . '/../Middleware/auth.php';
 
 const HISTORIQUE_MAX = 6;              // échanges gardés pour le contexte
-const MESSAGES_PAR_HEURE_MAX = 60;     // protection contre les abus (coût API)
+const MESSAGES_PAR_HEURE_MAX = 60;     // protection contre les abus (coût API), par session
+const MESSAGES_IP_VISITEUR_MAX = 30;   // par heure et par adresse IP, visiteurs non connectés
+const MESSAGES_IP_MAX = 120;           // par heure et par adresse IP, tout le monde (plusieurs personnes derrière une même box)
 
 function repondre(array $donnees, int $code = 200): never
 {
@@ -43,16 +51,22 @@ function libellesIA(mixed $source, array $cles): array
     return $libelles;
 }
 
-/* 1. Citoyen connecté + POST + jeton CSRF */
+/* 1. POST + jeton CSRF ; connecté ou visiteur */
 require_once __DIR__ . '/../Fonctions/session_citoyen.php';
-// Compte supprimé ou anonymisé (RGPD) : refusé comme une session expirée
-if (!isset($_SESSION['citoyen_id']) || !compteCitoyenToujoursActif()) {
-    repondre(['response' => "Vous devez être connecté pour utiliser l'assistant."], 401);
-}
 if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
     repondre(['response' => 'Méthode non autorisée.'], 405);
 }
 verifier_csrf();
+// Compte supprimé ou anonymisé (RGPD) : traité comme un visiteur
+$connecte = isset($_SESSION['citoyen_id']) && compteCitoyenToujoursActif();
+
+// Changement de mode (connexion, déconnexion, autre compte) : nouvelle conversation,
+// rien de ce qui a été écrit avant n'est rattaché au compte
+$mode = $connecte ? 'citoyen-' . (int) $_SESSION['citoyen_id'] : 'visiteur';
+if (($_SESSION['chat_ia_mode'] ?? null) !== $mode) {
+    unset($_SESSION['chat_ia_historique'], $_SESSION['brouillon_demande']);
+    $_SESSION['chat_ia_mode'] = $mode;
+}
 
 /* 2. Anti-abus : 1 message toutes les 2 secondes, 60 par heure */
 $maintenant = time();
@@ -67,6 +81,24 @@ if ($maintenant - $dernier < 2) {
 if (count($_SESSION['chat_ia_horodatages']) >= MESSAGES_PAR_HEURE_MAX) {
     repondre(['response' => "Vous avez envoyé beaucoup de messages. Merci de réessayer un peu plus tard ou de contacter l'accueil de la mairie."], 429);
 }
+
+// Par adresse IP (une nouvelle session ne remet pas le compteur à zéro)
+$cleIp = hash('sha256', (string) ($_SERVER['REMOTE_ADDR'] ?? 'inconnue'));
+try {
+    if (random_int(1, 50) === 1) {
+        $pdo->exec("DELETE FROM assistant_messages_ip WHERE cree_le < NOW() - INTERVAL 24 HOUR");
+    }
+    $stmt = $pdo->prepare("SELECT COUNT(*) FROM assistant_messages_ip WHERE cle_ip = ? AND cree_le > NOW() - INTERVAL 1 HOUR");
+    $stmt->execute([$cleIp]);
+    if ((int) $stmt->fetchColumn() >= ($connecte ? MESSAGES_IP_MAX : MESSAGES_IP_VISITEUR_MAX)) {
+        repondre(['response' => $connecte
+            ? "Beaucoup de messages ont été envoyés depuis votre connexion. Merci de réessayer un peu plus tard ou de contacter l'accueil de la mairie."
+            : "Beaucoup de messages ont été envoyés depuis votre connexion. Merci de réessayer plus tard, de vous connecter à votre espace citoyen ou de contacter l'accueil de la mairie."], 429);
+    }
+    $pdo->prepare("INSERT INTO assistant_messages_ip (cle_ip) VALUES (?)")->execute([$cleIp]);
+} catch (PDOException $e) {
+    error_log('send_message : limite par IP indisponible (migration 028 ?)');
+}
 $_SESSION['chat_ia_horodatages'][] = $maintenant;
 
 /* 3. Message */
@@ -79,7 +111,7 @@ $message = mb_substr($message, 0, 1000);
 
 /* 4. Appel de l'IA avec le fil de discussion et les connaissances de la commune */
 $historique = $_SESSION['chat_ia_historique'] ?? [];
-$IA = callMairieAPI($message, $historique, connaissancesCommune($pdo));
+$IA = callMairieAPI($message, $historique, connaissancesCommune($pdo), $connecte);
 
 if ($IA === null) {
     repondre(['response' => "L'assistant est momentanément indisponible. Vous pouvez contacter l'accueil de la mairie ou réessayer dans quelques minutes."]);
@@ -89,7 +121,12 @@ if ($IA === null) {
 $historique[] = ['citoyen' => sanitizeAgentMessage($message, true), 'assistant' => $IA['reponse']];
 $_SESSION['chat_ia_historique'] = array_slice($historique, -HISTORIQUE_MAX);
 
-/* 5. Brouillon de demande : vérifié côté serveur, jamais créé ici */
+/* 5. Brouillon de demande : vérifié côté serveur, jamais créé ici ;
+      jamais pour un visiteur, même si l'IA en produit un */
+if (!$connecte) {
+    $IA['brouillon'] = null;
+    $IA['choix'] = null;
+}
 $brouillon = null;
 if ($IA['brouillon'] !== null) {
     $b = $IA['brouillon'];
