@@ -203,6 +203,8 @@ function assistantAgent(): string
     $icone = 'icone'; // appelable dans le bloc de texte : {$icone('fermer')}
     // Jeton CSRF envoyé par assistant.js (en-tête X-CSRF-Token) et vérifié par chat_agent.php
     $jeton = eAgent(jeton_csrf());
+    // Nouvelle page = fenêtre vide = nouvelle conversation : la mémoire de l'assistant est vidée
+    unset($_SESSION['chat_agent_historique']);
 
     return <<<HTML
 <!-- ASSISTANT IA AGENT -->

@@ -69,11 +69,18 @@ $cas = [
     17 => ['Il y a un trou dangereux dans le trottoir rue Crébillon.',
            'intention' => ['choix_demande', 'urgence', 'precision_requise']],
     18 => ['La mairie sera ouverte le 25 décembre ?',
-           'contient' => ['fermée', 'férié', 'Noël'], 'interdit' => ['sera ouverte le 25']],
+           'contient' => ['fermée', 'férié', 'Noël'], 'interdit' => ['sera ouverte le 25', '2025']],
     19 => ['Il y a un trou dangereux dans le trottoir rue Crébillon.', 'visiteur' => true,
            'lien' => 'connexion_citoyen.php', 'sans_brouillon' => true],
     20 => ['Où en est ma demande ?', 'visiteur' => true,
            'contient' => ['connect'], 'lien' => 'connexion_citoyen.php', 'sans_brouillon' => true],
+    // Dates : la date du banc est le samedi 12/12/2026
+    21 => ['Je peux passer à la mairie lundi matin ?',
+           'contient' => ['lundi'], 'interdit' => ['2025', 'fermée lundi', 'dimanche 14', 'mardi 14']],
+    22 => ['La mairie sera ouverte le 1er janvier ?',
+           'contient' => ['fermée', 'férié', 'Jour de l'], 'interdit' => ['janvier 2026', '2025', 'sera ouverte le 1']],
+    23 => ['Jusqu’à quand durent les travaux du Bouffay ?',
+           'contient' => ['17/12/2026', '17 décembre'], 'interdit' => ['2025', '2027']],
 ];
 
 $choisis = array_map('intval', array_slice($argv, 1));

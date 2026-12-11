@@ -32,24 +32,32 @@ document.addEventListener("DOMContentLoaded", () => {
     });
 
     /* ---------------------------------------------------------
-       FORMATAGE MARKDOWN → HTML
+       FORMATAGE MARKDOWN → HTML, SANS RISQUE
+       La réponse de l'IA peut recopier le texte d'un citoyen : tout
+       est d'abord ÉCHAPPÉ (aucune balise venue de l'IA ou du citoyen
+       n'est interprétée), puis seuls **gras** et les listes « - »
+       sont transformés en balises que nous écrivons nous-mêmes.
     --------------------------------------------------------- */
+    function echapper(texte) {
+        return texte.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;")
+                    .replace(/"/g, "&quot;").replace(/'/g, "&#39;");
+    }
+
     function formatAIText(text) {
-        let html = text;
-
-        // **gras**
-        html = html.replace(/\*\*(.*?)\*\*/g, "<strong>$1</strong>");
-
-        // - listes
-        html = html.replace(/^- (.*)$/gm, "<li>$1</li>");
-
-        if (html.includes("<li>")) {
-            html = "<ul>" + html + "</ul>";
+        const gras = ligne => echapper(ligne).replace(/\*\*(.+?)\*\*/g, "<strong>$1</strong>");
+        let html = "";
+        let dansListe = false;
+        for (const ligne of String(text).split("\n")) {
+            const puce = /^\s*[-•]\s+(.*)$/.exec(ligne);
+            if (puce) {
+                if (!dansListe) { html += "<ul>"; dansListe = true; }
+                html += "<li>" + gras(puce[1]) + "</li>";
+                continue;
+            }
+            if (dansListe) { html += "</ul>"; dansListe = false; }
+            html += ligne.trim() === "" ? "<br>" : "<p>" + gras(ligne) + "</p>";
         }
-
-        // sauts de ligne
-        html = html.replace(/\n/g, "<br>");
-
+        if (dansListe) html += "</ul>";
         return html;
     }
 
@@ -114,13 +122,14 @@ document.addEventListener("DOMContentLoaded", () => {
 
             function type() {
                 if (index < text.length) {
-                    buffer += text[index];
-                    div.textContent = buffer; // affichage brut pendant la frappe
-                    index++;
+                    // 3 caractères par pas ; mise en forme appliquée en direct
+                    // (formatAIText échappe tout le HTML d'abord : sans risque)
+                    buffer += text.slice(index, index + 3);
+                    index += 3;
+                    div.innerHTML = formatAIText(buffer);
                     messages.scrollTop = messages.scrollHeight;
                     setTimeout(type, 12);
                 } else {
-                    // une fois terminé → appliquer Markdown
                     div.innerHTML = formatAIText(buffer);
                     resolve();
                 }

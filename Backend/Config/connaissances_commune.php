@@ -53,6 +53,25 @@ function dateHeureLisible(DateTimeImmutable $d): string
          . $d->format('Y') . ' à ' . $d->format('G\hi');
 }
 
+/**
+ * Les 8 prochains jours, déjà calculés (jour de la semaine, date avec l'année,
+ * mairie ouverte ou non) : l'IA n'a aucun calcul de date à faire, source
+ * habituelle d'erreurs (mauvais jour de la semaine, mauvaise année).
+ * « Calendrier : aujourd'hui samedi 12/12/2026 (mairie fermée) ; demain dimanche 13/12/2026 (fermée) ; lundi 14/12/2026 (ouverte) ; ... »
+ */
+function calendrierSemaine(DateTimeImmutable $maintenant): string
+{
+    $jours = ['', 'lundi', 'mardi', 'mercredi', 'jeudi', 'vendredi', 'samedi', 'dimanche'];
+    $liste = [];
+    for ($i = 0; $i < 8; $i++) {
+        $d = $maintenant->modify("+$i day");
+        $ferie = jourFerie($d);
+        $liste[] = ($i === 0 ? 'aujourd’hui ' : ($i === 1 ? 'demain ' : '')) . $jours[(int) $d->format('N')] . ' ' . $d->format('d/m/Y')
+                 . ' (mairie ' . (jourOuvert($d) ? 'ouverte' : 'fermée' . ($ferie ? ', ' . $ferie : '')) . ')';
+    }
+    return 'Calendrier des prochains jours : ' . implode(' ; ', $liste) . '.';
+}
+
 /** « - Prochains jours fériés (mairie fermée) : vendredi 25/12/2026 (Noël), ... » */
 function texteFermeturesFeriees(DateTimeImmutable $maintenant): string
 {
@@ -85,7 +104,9 @@ function connaissancesCommune(PDO $pdo, ?DateTimeImmutable $maintenant = null): 
     // 1. Maintenant
     $etat = etatOuverture($maintenant);
     $sections[] = "[SOURCE: maintenant]\nNous sommes le " . dateHeureLisible($maintenant) . " (heure de Paris). "
-        . 'La mairie est en ce moment ' . ($etat['ouvert'] ? 'OUVERTE' : 'FERMÉE') . ' (' . lcfirst($etat['detail']) . ').';
+        . 'La mairie est en ce moment ' . ($etat['ouvert'] ? 'OUVERTE' : 'FERMÉE') . ' (' . lcfirst($etat['detail']) . ').'
+        . "\nAnnée en cours : " . $maintenant->format('Y') . '.'
+        . "\n" . calendrierSemaine($maintenant);
 
     // 2. La mairie (mêmes valeurs que la page Contacts)
     $sections[] = "[SOURCE: Contacts.php]\nLA MAIRIE DE " . mb_strtoupper(NOM_COMMUNE, 'UTF-8') . " (ces informations priment sur toute autre)\n"

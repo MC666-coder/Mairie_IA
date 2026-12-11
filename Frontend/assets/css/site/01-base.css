@@ -85,19 +85,6 @@ p {
     margin-bottom: 40px;
 }
 
-.assistant-premium .section-title {
-    font-size: 32px;
-    font-weight: 900;
-    margin-bottom: 10px;
-    color: #111;
-}
-
-.assistant-premium .section-subtitle {
-    font-size: 16px;
-    color: #555;
-    margin-bottom: 40px;
-}
-
 /* Texte lu par les lecteurs d'écran mais invisible à l'écran */
 .visually-hidden {
     position: absolute !important;

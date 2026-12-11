@@ -65,6 +65,11 @@ function sanitizeAgentMessage(string $message, bool $garderAdresses = false): st
         '/\b(je\s+m[\'’]\s?appelle|(?:il|elle)\s+s[\'’]\s?appelle|nommée?|prénommée?)\s+(?:\p{Lu}[\p{L}\'’\-]*\s?){1,3}/iu'
             => '$1 [nom] ',
 
+        // Nom après une formule d'introduction : « Demande de Jean Martin », « message de Sophie »,
+        // « de la part de Paul Leroy », « signalé par Marie Dubois », « le citoyen Karim B. »
+        '/\b((?i:(?:demande|message|courrier|courriel|mail|e-mail|réclamation|plainte|signalement|appel|dossier)\s+(?:de|d[\'’]\s?)|de\s+la\s+part\s+de|(?:signalée?|envoyée?|écrite?|rédigée?|déposée?)\s+par|(?:le|la)\s+citoyen(?:ne)?))\s*(?!(?:Service|Mairie|Ville|Nantes|Métropole|CCAS|Police|La|Le|Les|Un|Une)\b)(?:\p{Lu}[\p{L}\'’\-]*\.?\s?){1,3}/u'
+            => '$1 [nom] ',
+
         // Prénom + NOM en capitales : « Jean DUPONT », « Marie-Claire LE GALL »
         '/\b(?!(?:Le|La|Les|Au|Aux|Du|Des|Un|Une|Mon|Ma|Mes|Ce|Cette|Service|Mairie|Ville|Rue|Pour|Avec|Par)\b)\p{Lu}\p{Ll}[\p{L}\-]*\s+\p{Lu}{2,}(?:[\s\-]\p{Lu}{2,})*\b/u'
             => '[nom]',

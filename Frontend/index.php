@@ -293,36 +293,6 @@ $weatherIcon = $weatherIcons[$weatherCode] ?? "🌡️";
                 </div>
             </section>
 
-            <!-- CHATBOT -->
-            <section class="assistant-premium">
-                <h2 class="section-title">Assistant citoyen</h2>
-                <p class="section-subtitle">
-                    Connectez-vous pour accéder à l’assistant intelligent et obtenir une aide personnalisée.
-                </p>
-
-                <div class="assistant-card">
-
-                    <div class="assistant-icon">
-                        <svg width="60" height="60" viewBox="0 0 24 24" fill="none"
-                             stroke="#003b8e" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                            <circle cx="12" cy="12" r="10"/>
-                            <path d="M12 16v.01"/>
-                            <path d="M12 8v4"/>
-                        </svg>
-                    </div>
-
-                    <p class="assistant-text">
-                        Votre assistant citoyen est disponible 24h/24 pour vous guider dans vos démarches.
-                    </p>
-
-                    <div class="assistant-cta">
-                        <a href="connexion_citoyen.php" class="assistant-btn primary">Se connecter</a>
-                        <a href="inscriptions_citoyen.php" class="assistant-btn secondary">Créer un compte</a>
-                    </div>
-
-                </div>
-            </section>
-
         </main>
 
 
