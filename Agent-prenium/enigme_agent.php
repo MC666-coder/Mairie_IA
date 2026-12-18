@@ -98,6 +98,32 @@ $titrePage = $enigme ? 'Modifier la question' : 'Nouvelle question';
             <input type="hidden" name="MAX_FILE_SIZE" value="<?= IMAGE_ENVOYEE_MAX_OCTETS ?>">
             <?php if ($enigme): ?><input type="hidden" name="id" value="<?= (int) $enigme['id'] ?>"><?php endif; ?>
 
+            <?php if (!$enigme): ?>
+                <!-- Remplir avec l'IA (une question à partir d'un texte) : assets/js/remplir_enigme_ia.js -->
+                <div id="remplir-ia" data-csrf="<?= eAgent($jeton) ?>" class="rounded-xl bg-violet-50/60 p-4 ring-1 ring-violet-600/15">
+                    <div class="flex flex-wrap items-center justify-between gap-2">
+                        <p class="text-sm text-encre-700">Partir d’un texte fiable ? L’IA remplit les champs, vous relisez.</p>
+                        <button type="button" data-ouvrir-remplir-ia aria-expanded="false" aria-controls="zone-remplir-ia"
+                                class="inline-flex cursor-pointer items-center rounded-lg bg-white px-3 py-1.5 text-xs font-semibold text-violet-700 ring-1 ring-violet-600/30 transition hover:bg-violet-50">
+                            Remplir avec l’IA à partir d’un texte
+                        </button>
+                    </div>
+                    <div id="zone-remplir-ia" class="mt-3 grid gap-2" hidden>
+                        <label for="source-remplir-ia" class="text-sm font-semibold text-encre-800">Texte source</label>
+                        <textarea id="source-remplir-ia" rows="5" maxlength="8000" class="champ-agent w-full resize-y text-sm"
+                                  placeholder="Collez un passage fiable sur le lieu ou le sujet (archives, office de tourisme…)"></textarea>
+                        <p class="text-xs text-encre-500">La forme et le niveau choisis ci-dessous sont respectés. Pour plusieurs questions d’un coup : <a href="generateur_enigmes.php" class="font-semibold text-violet-700 underline">Proposer avec l’IA</a>.</p>
+                        <div class="flex flex-wrap items-center gap-2">
+                            <button type="button" data-remplir-ia
+                                    class="inline-flex cursor-pointer items-center rounded-xl bg-violet-600 px-4 py-2 text-sm font-semibold text-white transition hover:bg-violet-700 disabled:opacity-60">
+                                Remplir les champs
+                            </button>
+                        </div>
+                        <div id="resultat-remplir-ia" aria-live="polite"></div>
+                    </div>
+                </div>
+            <?php endif; ?>
+
             <fieldset class="m-0 grid min-w-0 gap-4 border-0 p-0">
                 <legend class="etiquette-agent mb-1">La question</legend>
                 <div class="grid gap-4 sm:grid-cols-[minmax(0,2fr)_minmax(0,1fr)]">
@@ -259,5 +285,8 @@ $titrePage = $enigme ? 'Modifier la question' : 'Nouvelle question';
 <?= finPageAgent() ?>
 <script src="assets/js/actualite_agent.js?v=<?= @filemtime(__DIR__ . '/assets/js/actualite_agent.js') ?>" defer></script>
 <script src="assets/js/enigme_agent.js?v=<?= @filemtime(__DIR__ . '/assets/js/enigme_agent.js') ?>" defer></script>
+<?php if (!$enigme): ?>
+<script src="assets/js/remplir_enigme_ia.js?v=<?= @filemtime(__DIR__ . '/assets/js/remplir_enigme_ia.js') ?>" defer></script>
+<?php endif; ?>
 </body>
 </html>

@@ -63,7 +63,11 @@ $couleursNiveau = [
             <h1 class="text-2xl font-extrabold tracking-tight text-encre-900 sm:text-3xl">Jeu du patrimoine</h1>
             <p class="mt-1 text-sm text-encre-500">Les questions du parcours, dans l’ordre où les joueurs les découvrent.</p>
         </div>
-        <a href="enigme_agent.php" class="bouton-agent"><?= icone('plus') ?> Nouvelle question</a>
+        <div class="flex flex-wrap gap-2">
+            <a href="generateur_enigmes.php"
+               class="inline-flex items-center gap-2 rounded-xl bg-white px-4 py-2.5 text-sm font-semibold text-violet-700 ring-1 ring-violet-600/30 transition hover:bg-violet-50">Proposer avec l’IA</a>
+            <a href="enigme_agent.php" class="bouton-agent"><?= icone('plus') ?> Nouvelle question</a>
+        </div>
     </div>
 
     <?php if ($message): ?>

@@ -1,4 +1,4 @@
-# Seuls chat_agent.php, analyser_demande.php, actions_analyse_ia.php et rediger_ia.php sont des endpoints ; les autres fichiers sont des bibliothèques internes
+# Seuls chat_agent.php, analyser_demande.php, actions_analyse_ia.php, rediger_ia.php, generer_enigmes.php et ajouter_enigme_ia.php sont des endpoints ; les autres fichiers sont des bibliothèques internes
 Require all denied
 <Files "chat_agent.php">
     Require all granted
@@ -10,5 +10,11 @@ Require all denied
     Require all granted
 </Files>
 <Files "rediger_ia.php">
+    Require all granted
+</Files>
+<Files "generer_enigmes.php">
+    Require all granted
+</Files>
+<Files "ajouter_enigme_ia.php">
     Require all granted
 </Files>
