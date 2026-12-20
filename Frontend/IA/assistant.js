@@ -131,7 +131,7 @@ document.addEventListener("DOMContentLoaded", () => {
                     setTimeout(type, 12);
                 } else {
                     div.innerHTML = formatAIText(buffer);
-                    resolve();
+                    resolve(div);
                 }
             }
 
@@ -211,9 +211,60 @@ document.addEventListener("DOMContentLoaded", () => {
             return;
         }
 
-        await typeWriterEffect(data.response);
+        const bulle = await typeWriterEffect(data.response);
+        afficherLiens(bulle, data.demandes, data.liens);
 
         unlockInput();
+    }
+
+    /* ---------------------------------------------------------
+       LIENS SOUS LA RÉPONSE (fabriqués et vérifiés par le serveur :
+       liens_agent_ia.php). Revérifiés ici : seule une page du portail
+       agent est acceptée ; tout est écrit avec textContent.
+    --------------------------------------------------------- */
+    const ADRESSE_SURE = /^[a-z_]+\.php(\?id=\d{1,9})?$/;
+
+    function afficherLiens(bulle, demandes, liens) {
+        const bloc = document.createElement("div");
+        bloc.className = "ia-liens";
+
+        for (const d of Array.isArray(demandes) ? demandes : []) {
+            if (!d || !ADRESSE_SURE.test(d.url)) continue;
+            const a = document.createElement("a");
+            a.className = "ia-carte-demande";
+            a.href = d.url;
+            const gauche = document.createElement("span");
+            const numero = document.createElement("strong");
+            numero.textContent = d.numero;
+            gauche.append(numero, " · " + d.service);
+            const statut = document.createElement("span");
+            statut.className = "ia-statut " + String(d.classes || "").replace(/[^a-z0-9\-\/ ]/gi, "");
+            statut.textContent = d.statut;
+            const fleche = document.createElement("span");
+            fleche.className = "ia-fleche";
+            fleche.setAttribute("aria-hidden", "true");
+            fleche.textContent = "→";
+            a.setAttribute("aria-label", "Ouvrir la demande " + d.numero + " (" + d.statut + ")");
+            a.append(gauche, statut, fleche);
+            bloc.appendChild(a);
+        }
+        for (const l of Array.isArray(liens) ? liens : []) {
+            if (!l || !ADRESSE_SURE.test(l.url)) continue;
+            const a = document.createElement("a");
+            a.className = "ia-lien-page";
+            a.href = l.url;
+            const texte = document.createElement("span");
+            texte.textContent = "Ouvrir « " + l.titre + " »";
+            const fleche = document.createElement("span");
+            fleche.className = "ia-fleche";
+            fleche.setAttribute("aria-hidden", "true");
+            fleche.textContent = "→";
+            a.append(texte, fleche);
+            bloc.appendChild(a);
+        }
+        if (bloc.childElementCount === 0) return;
+        bulle.after(bloc);
+        messages.scrollTop = messages.scrollHeight;
     }
 
     sendBtn.onclick = sendMessage;

@@ -121,10 +121,17 @@ $context['action'] = $action;
 ---------------------------------------- */
 
 $IA_response = callAgentAI($message, $context);
+$liens = [];
+$demandes = [];
 
 if (!$IA_response) {
     $IA_response = "L'assistant IA est momentanément indisponible.";
 } else {
+    // Liens fabriqués par le SERVEUR (liens_agent_ia.php) : pages du menu de l'agent
+    // nommées dans la réponse, demandes citées qu'il a le droit de voir (lues en base)
+    $liens = liensPagesReponseIA($IA_response);
+    $demandes = cartesDemandesIA($pdo, $message, $IA_response);
+
     // Mémoire de la conversation : version pseudonymisée, réponse raccourcie
     $historique = $_SESSION['chat_agent_historique'] ?? [];
     $historique[] = ['agent' => sanitizeAgentMessage($message), 'assistant' => mb_substr($IA_response, 0, 1500)];
@@ -139,7 +146,7 @@ if ($debug !== '') {
     error_log("chat_agent : sortie inattendue (" . strlen($debug) . " octets)");
 }
 
-echo json_encode(['response' => $IA_response]);
+echo json_encode(['response' => $IA_response, 'liens' => $liens, 'demandes' => $demandes]);
 
 exit();
 ?>

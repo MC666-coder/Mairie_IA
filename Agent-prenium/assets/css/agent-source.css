@@ -95,6 +95,23 @@
     .ia-messages .msg-ia button {
         @apply mt-2 mr-2 cursor-pointer rounded-full bg-marque-600 px-3 py-1.5 text-xs font-semibold text-white hover:bg-marque-700;
     }
+    /* Liens sous une réponse : carte d'une demande citée, boutons vers les pages */
+    .ia-messages .ia-liens {
+        @apply -mt-1 flex w-[85%] flex-col gap-1.5 self-start;
+    }
+    .ia-messages .ia-carte-demande {
+        @apply flex items-center gap-2 rounded-xl bg-white px-3 py-2 text-xs text-encre-700 ring-1 ring-encre-900/15 transition hover:ring-marque-500;
+    }
+    .ia-messages .ia-carte-demande > span:first-child { @apply min-w-0 flex-1 truncate; }
+    .ia-messages .ia-carte-demande strong { @apply font-bold text-encre-900; }
+    .ia-messages .ia-statut {
+        @apply shrink-0 rounded-full px-2 py-0.5 text-[11px] font-semibold ring-1 ring-inset;
+    }
+    .ia-messages .ia-lien-page {
+        @apply flex items-center gap-2 rounded-xl border border-marque-600/40 bg-white px-3 py-2 text-xs font-semibold text-marque-800 transition hover:bg-marque-50;
+    }
+    .ia-messages .ia-lien-page > span:first-child { @apply flex-1; }
+    .ia-messages .ia-fleche { @apply shrink-0 text-marque-700; }
     .ia-messages .msg-erreur {
         @apply flex items-start gap-2 bg-red-50 text-red-800 ring-red-600/20;
     }

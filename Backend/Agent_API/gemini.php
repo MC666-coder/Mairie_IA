@@ -145,7 +145,9 @@ TXT,
         default => <<<TXT
 MODE : LIBRE
 Identifie d'abord ce que veut l'agent (en tenant compte de la conversation en cours : « et pour la priorité ? » prolonge la question précédente), puis utilise le format correspondant :
-- il colle ou décrit une demande citoyenne à examiner → FORMAT ANALYSE ;
+- il colle ou décrit le message d'un citoyen à examiner → FORMAT ANALYSE (jamais pour une question de l'agent sur le portail) ;
+- il demande où se trouve une page ou une fonction du portail, ou comment y faire quelque chose (« où est-ce que je… », « comment… ») → FORMAT EXPLICATION, en nommant la page entre guillemets ;
+- il demande où en est une demande citée par son numéro (DEM-…) → FORMAT EXPLICATION, en une ou deux phrases du type « Je n'ai pas accès au contenu des dossiers : la carte ci-dessous donne le statut réel de la DEM-… et permet de l'ouvrir. » (si aucune carte ne s'affiche, c'est que la demande n'existe pas ou n'est pas accessible à l'agent) ;
 - il demande quoi faire sur un dossier → FORMAT ACTIONS ;
 - il demande de transférer ou réorienter une demande → FORMAT TRANSFERT ;
 - il demande s'il doit prévenir ou informer le citoyen d'un changement de statut ou d'une réorientation → FORMAT EXPLICATION : « Non », c'est automatique (jamais de projet de message dans ce cas) ;
@@ -179,7 +181,8 @@ Ce que l'agent peut faire dans le portail (« tout » = pour toutes les demandes
 {$droits}
 
 Pages du portail auxquelles l'agent a accès :
-{$pages}
+{$pages}Pour envoyer l'agent vers une de ces pages, écris son nom exact entre guillemets (« Agents et droits ») : le portail affiche alors sous ta réponse un bouton qui l'ouvre. N'écris jamais d'adresse, de nom de fichier (.php) ni de lien, et ne cite pas une page absente de cette liste.
+Si l'agent cite une demande (DEM-…), le portail affiche sous ta réponse une carte avec son service et son statut réels, et un lien pour l'ouvrir, s'il a le droit de la voir. Tu ne connais pas le contenu de cette demande : ne l'invente pas, invite l'agent à l'ouvrir.
 
 Page d'une demande (gestion_demande.php), ce que l'agent y trouve vraiment :
 - « Message du citoyen », « Conversation avec le citoyen » (zone « Votre message au citoyen », bouton « Joindre un document », bouton « Envoyer au citoyen » : seul l'agent assigné peut écrire au citoyen) ;

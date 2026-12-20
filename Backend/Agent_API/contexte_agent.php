@@ -11,6 +11,7 @@
 
 require_once __DIR__ . '/../Config/connaissances_commune.php';
 require_once __DIR__ . '/../Fonctions/gabarit_agent.php';   // MENU_AGENT, permissions
+require_once __DIR__ . '/liens_agent_ia.php';                // pagesAgentAccessibles()
 
 /** Appels à l'IA par agent et par heure (fenêtre de l'assistant + bouton « Analyser »), pour maîtriser le coût. */
 const MESSAGES_AGENT_PAR_HEURE = 100;
@@ -39,12 +40,10 @@ function contexteAgentConnecte(PDO $pdo): array
         $case = droitProfil($profil, $ligne);
         $droits .= "- {$ligne} : " . ($case === '' ? 'non' : $case) . "\n";
     }
-    // Pages du portail que l'agent voit dans son menu
+    // Pages du portail que l'agent voit dans son menu (les mêmes que les boutons sous les réponses)
     $pages = '';
-    foreach (MENU_AGENT as [$fichier, $libelle, , $permissions]) {
-        if (!$permissions || peutUnDe($permissions)) {
-            $pages .= "- {$libelle} ({$fichier})\n";
-        }
+    foreach (pagesAgentAccessibles() as $libelle) {
+        $pages .= "- « {$libelle} »\n";
     }
 
     return [
