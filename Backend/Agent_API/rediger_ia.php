@@ -63,6 +63,9 @@ if (time() - (int) ($_SESSION['derniere_redaction_ia'] ?? 0) < 5) {
     exit;
 }
 $_SESSION['derniere_redaction_ia'] = time();
+// Session libérée avant l'appel à l'IA (jusqu'à une minute) : un double clic
+// voit tout de suite l'horodatage (429), et l'agent peut ouvrir d'autres pages
+session_write_close();
 if (!compterAppelIAAgent($pdo, $agentId, MESSAGES_AGENT_PAR_HEURE)) {
     http_response_code(429);
     echo json_encode(['error' => 'Vous avez beaucoup utilisé l’assistant cette heure-ci. Réessayez un peu plus tard.']);
