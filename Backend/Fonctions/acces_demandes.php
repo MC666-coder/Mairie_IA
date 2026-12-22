@@ -45,7 +45,7 @@ function conditionDemandesVisibles(): array
 /** Lit les champs d'une demande utiles aux droits (null si elle n'existe pas). */
 function demandePourDroits(PDO $pdo, int $demandeId): ?array
 {
-    $stmt = $pdo->prepare("SELECT id, service_id, agent_id, statut FROM demandes WHERE id = ?");
+    $stmt = $pdo->prepare("SELECT id, service_id, agent_id, statut, demande_principale_id FROM demandes WHERE id = ?");
     $stmt->execute([$demandeId]);
     return $stmt->fetch(PDO::FETCH_ASSOC) ?: null;
 }

@@ -171,6 +171,7 @@ $demandes = [];
 try {
     $listStmt = $pdo->prepare("
         SELECT d.id, td.libelle AS type_libelle, d.message, d.priorite, d.statut, d.agent_id, d.created_at,
+               d.demande_principale_id, (SELECT COUNT(*) FROM demandes g WHERE g.demande_principale_id = d.id) AS nb_regroupees,
                s.nom_service, s.delai_moyen, c.prenom_citoyen, c.nom_citoyen, a.prenom AS prenom_agent, a.nom AS nom_agent
         $jointures
         $whereSql
@@ -246,9 +247,14 @@ function classeFiltre(bool $actif): string
                 Les nouvelles demandes à orienter vers le bon service.
             <?php endif; ?>
         </p>
-        <?php if (peut('gerer_delais')): ?>
-            <a href="delais_services.php" class="mt-2 inline-flex items-center gap-1.5 text-sm font-semibold text-marque-700 hover:underline"><?= icone('horloge') ?> Délais de traitement des services</a>
-        <?php endif; ?>
+        <div class="mt-2 flex flex-wrap gap-x-5 gap-y-1">
+            <?php if (peut('gerer_delais')): ?>
+                <a href="delais_services.php" class="inline-flex items-center gap-1.5 text-sm font-semibold text-marque-700 hover:underline"><?= icone('horloge') ?> Délais de traitement des services</a>
+            <?php endif; ?>
+            <?php if (peutUnDe(['traiter_toutes_demandes', 'traiter_demandes_service'])): ?>
+                <a href="regroupements_demandes.php" class="inline-flex items-center gap-1.5 text-sm font-semibold text-marque-700 hover:underline"><?= icone('groupe') ?> Signalements regroupés</a>
+            <?php endif; ?>
+        </div>
     </div>
 
     <?php if (ctype_digit((string) ($_GET['reorientee'] ?? ''))): ?>
@@ -405,6 +411,11 @@ function classeFiltre(bool $actif): string
                                 <p class="mt-1 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-encre-500">
                                     <span class="inline-flex items-center gap-1"><?= icone('utilisateur') ?> <?= eAgent($citoyen) ?></span>
                                     <?= textePriorite($d['priorite']) ?>
+                                    <?php if ((int) $d['nb_regroupees'] > 0): ?>
+                                        <span class="inline-flex items-center gap-1 rounded-full bg-sky-50 px-2 py-0.5 font-semibold text-sky-800 ring-1 ring-sky-600/20"><?= icone('groupe') ?> +<?= (int) $d['nb_regroupees'] ?> regroupée<?= (int) $d['nb_regroupees'] > 1 ? 's' : '' ?></span>
+                                    <?php elseif (!empty($d['demande_principale_id'])): ?>
+                                        <span class="inline-flex items-center gap-1 rounded-full bg-sky-50 px-2 py-0.5 font-semibold text-sky-800 ring-1 ring-sky-600/20"><?= icone('groupe') ?> Regroupée · DEM-<?= (int) $d['demande_principale_id'] ?></span>
+                                    <?php endif; ?>
                                 </p>
                             </div>
                             <div class="hidden xl:block"><?= pastilleStatut($d['statut']) ?></div>

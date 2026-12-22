@@ -226,6 +226,12 @@ if (!$erreur) {
 
 <?php
 $estAssigne = (int) $demande['agent_id'] === (int) $agent_id;
+// Signalements regroupés (regroupement_demandes.php) : demande rattachée, ou principale d'un groupe
+require_once __DIR__ . '/../Backend/Fonctions/regroupement_demandes.php';
+$principaleGroupe   = (int) ($demande['demande_principale_id'] ?? 0);
+$regroupees         = $principaleGroupe ? [] : demandesRegroupees($pdo, $demande_id);
+$regroupeesOuvertes = count(array_filter($regroupees, fn ($r) => $r['statut'] !== 'cloturee'));
+$peutRegrouper      = $peutTraiter && peutUnDe(['traiter_toutes_demandes', 'traiter_demandes_service']);
 $citoyen    = trim(($demande['prenom_citoyen'] ?? '') . ' ' . ($demande['nom_citoyen'] ?? '')) ?: 'Citoyen inconnu';
 $assigne    = $demande['agent_id'] ? trim(($demande['agent_prenom'] ?? '') . ' ' . ($demande['agent_nom'] ?? '')) : '';
 // Échéance calculée par le serveur : date de réception + délai du service (delais_demandes.php)
@@ -268,6 +274,18 @@ $delai      = echeanceDemande($demande);
     <!-- Messages de réussite / d'erreur des actions (demande.js) -->
     <div id="alert-container" class="notification-agent" aria-live="polite"></div>
 
+    <?php if ($principaleGroupe): ?>
+        <!-- Demande rattachée à un groupe : on répond et on clôture depuis la principale -->
+        <div class="mt-4 flex flex-col gap-3 rounded-2xl bg-sky-50 px-4 py-3 text-sm text-sky-900 ring-1 ring-sky-600/20 sm:flex-row sm:items-center sm:justify-between">
+            <p class="flex items-start gap-2"><?= icone('groupe', 'mt-0.5 shrink-0') ?>
+                <span>Même problème que <a href="gestion_demande.php?id=<?= $principaleGroupe ?>" class="font-mono font-bold underline">DEM-<?= $principaleGroupe ?></a> (demande principale). La réponse commune et la clôture se font depuis la demande principale.</span>
+            </p>
+            <?php if ($peutRegrouper): ?>
+                <button type="button" data-detacher="<?= (int) $demande_id ?>" class="shrink-0 cursor-pointer rounded-xl bg-white px-3 py-1.5 text-sm font-semibold text-sky-900 ring-1 ring-sky-600/30 hover:bg-sky-100">Détacher du groupe</button>
+            <?php endif; ?>
+        </div>
+    <?php endif; ?>
+
     <div class="mt-6 grid items-start gap-6 xl:grid-cols-[minmax(0,1fr)_380px]">
 
         <!-- ============ COLONNE PRINCIPALE : le dossier ============ -->
@@ -298,6 +316,49 @@ $delai      = echeanceDemande($demande);
                     </div>
                 <?php endif; ?>
             </section>
+
+            <?php if ($regroupees): ?>
+            <!-- SIGNALEMENTS REGROUPÉS (assets/js/groupe_demande.js → ajax/repondre_groupe.php, regrouper_demandes.php) -->
+            <section class="carte-agent ring-sky-600/20" aria-labelledby="titre-groupe">
+                <div class="flex flex-wrap items-center justify-between gap-2">
+                    <h2 id="titre-groupe" class="titre-carte"><?= icone('groupe') ?> Signalements regroupés</h2>
+                    <span class="rounded-full bg-sky-50 px-2.5 py-0.5 text-xs font-semibold text-sky-800 ring-1 ring-sky-600/20">Demande principale · +<?= count($regroupees) ?></span>
+                </div>
+                <ul class="mt-3 divide-y divide-encre-100">
+                    <?php foreach ($regroupees as $r): ?>
+                        <li class="flex items-center justify-between gap-3 py-2 text-sm">
+                            <span class="flex flex-wrap items-center gap-2">
+                                <a href="gestion_demande.php?id=<?= (int) $r['id'] ?>" class="font-mono font-bold text-encre-900 hover:text-marque-700 hover:underline">DEM-<?= (int) $r['id'] ?></a>
+                                <span class="text-xs text-encre-500">reçue le <?= eAgent(date('d/m/Y', strtotime($r['created_at']))) ?></span>
+                                <?= pastilleStatut($r['statut']) ?>
+                            </span>
+                            <?php if ($peutRegrouper): ?>
+                                <button type="button" data-detacher="<?= (int) $r['id'] ?>" class="cursor-pointer rounded-lg px-2 py-1 text-xs font-semibold text-encre-500 hover:bg-encre-100 hover:text-encre-800">Détacher</button>
+                            <?php endif; ?>
+                        </li>
+                    <?php endforeach; ?>
+                </ul>
+                <?php if ($regroupeesOuvertes > 0 && $demande['statut'] !== 'cloturee'): ?>
+                    <?php if ($estAssigne): ?>
+                        <form id="form-reponse-groupe" class="mt-4" data-demande-id="<?= (int) $demande_id ?>">
+                            <label for="message-groupe" class="etiquette-agent">Répondre aux <?= 1 + $regroupeesOuvertes ?> citoyens</label>
+                            <textarea id="message-groupe" rows="3" maxlength="5000" required class="champ-agent mt-1 w-full resize-y"
+                                      placeholder="Bonjour, le problème que vous avez signalé a été pris en charge…"></textarea>
+                            <p class="mt-1 text-xs text-encre-500">Chaque citoyen reçoit ce message dans sa propre demande (avec l’e-mail habituel). Il ne voit ni les autres demandes ni les autres citoyens.</p>
+                            <p id="erreur-groupe" class="mt-1 text-sm font-medium text-red-700" role="alert"></p>
+                            <div class="mt-2 flex justify-end">
+                                <button type="submit" class="cursor-pointer rounded-xl bg-marque-600 px-4 py-2 text-sm font-semibold text-white hover:bg-marque-700 disabled:cursor-wait disabled:opacity-60">Envoyer aux <?= 1 + $regroupeesOuvertes ?> citoyens</button>
+                            </div>
+                        </form>
+                    <?php else: ?>
+                        <p class="mt-3 text-sm text-encre-500">Seul l’agent assigné à cette demande peut répondre à tout le groupe.</p>
+                    <?php endif; ?>
+                    <?php if ($peutCloturer): ?>
+                        <p class="mt-2 text-xs text-encre-500">Pour clôturer tout le groupe, choisissez « Clôturée » dans le statut : la vérification porte sur chaque demande.</p>
+                    <?php endif; ?>
+                <?php endif; ?>
+            </section>
+            <?php endif; ?>
 
             <!-- CONVERSATION (dans la page : demande.js charge et envoie les messages) -->
             <section id="conversation" class="carte-agent conversation-agent" aria-labelledby="titre-conversation">
@@ -473,6 +534,11 @@ $delai      = echeanceDemande($demande);
                                 class="m-auto w-[min(92vw,30rem)] rounded-3xl p-0 shadow-2xl ring-1 ring-encre-900/10 backdrop:bg-encre-900/40">
                             <div class="p-5">
                                 <h2 id="titre-cloture" class="text-lg font-bold text-encre-900">Avant de clôturer DEM-<?= (int) $demande_id ?></h2>
+                                <!-- Demande principale d'un groupe : clôturer aussi les signalements regroupés -->
+                                <label id="zone-groupe-cloture" class="mt-3 flex cursor-pointer items-start gap-2 rounded-xl bg-sky-50 p-2.5 text-sm text-sky-900 ring-1 ring-sky-600/20" hidden>
+                                    <input type="checkbox" id="groupe-cloture" class="mt-0.5 size-4 accent-sky-700" checked>
+                                    <span>Clôturer aussi les demandes regroupées : <strong id="liste-groupe-cloture"></strong></span>
+                                </label>
                                 <ul id="controles-cloture" class="mt-3 space-y-1.5 text-sm"></ul>
                                 <button type="button" id="bouton-ia-cloture" class="mt-3 inline-flex cursor-pointer items-center gap-1.5 rounded-xl bg-white px-3 py-1.5 text-sm font-semibold text-violet-800 ring-1 ring-violet-600/30 transition hover:bg-violet-50 disabled:cursor-wait disabled:opacity-60">
                                     <?= icone('assistant') ?> <span>Vérifier aussi avec l’IA (facultatif)</span>
@@ -641,6 +707,7 @@ $delai      = echeanceDemande($demande);
 <script src="assets/js/detail_demande.js?v=<?= @filemtime(__DIR__ . '/assets/js/detail_demande.js') ?>" defer></script>
 <?php if ($peutCloturer): ?><script src="assets/js/cloture_demande.js?v=<?= @filemtime(__DIR__ . '/assets/js/cloture_demande.js') ?>" defer></script><?php endif; ?>
 <?php if ($estAssigne): ?><script src="assets/js/reponse_citoyen_ia.js?v=<?= @filemtime(__DIR__ . '/assets/js/reponse_citoyen_ia.js') ?>" defer></script><?php endif; ?>
+<?php if ($regroupees || $principaleGroupe): ?><script src="assets/js/groupe_demande.js?v=<?= @filemtime(__DIR__ . '/assets/js/groupe_demande.js') ?>" defer></script><?php endif; ?>
 <script src="assets/js/analyse_ia.js?v=<?= @filemtime(__DIR__ . '/assets/js/analyse_ia.js') ?>" defer></script>
 
 </body>

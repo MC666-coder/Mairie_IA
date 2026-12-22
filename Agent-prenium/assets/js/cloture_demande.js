@@ -27,6 +27,9 @@
     let demandeId = null;
     let quandFini = null;
     let problemes = 0;
+    const zoneGroupe = document.getElementById("zone-groupe-cloture");
+    const caseGroupe = document.getElementById("groupe-cloture");
+    const listeGroupe = document.getElementById("liste-groupe-cloture");
     let statutAvant = "";
     let cloturee = false;
 
@@ -44,6 +47,8 @@
     async function envoyer(confirme) {
         const donnees = new FormData();
         donnees.append("statut", "cloturee");
+        // Signalements regroupés : le serveur ajoute leurs contrôles et les clôture aussi
+        donnees.append("groupe", caseGroupe && caseGroupe.checked ? "1" : "0");
         if (confirme) {
             donnees.append("confirme", "1");
             donnees.append("justification", justif.value.trim());
@@ -53,6 +58,21 @@
         });
         return reponse.json();
     }
+
+    function afficherGroupe(ids) {
+        if (!zoneGroupe) return;
+        const groupe = Array.isArray(ids) ? ids : [];
+        zoneGroupe.hidden = groupe.length === 0;
+        listeGroupe.textContent = groupe.map((id) => "DEM-" + Number(id)).join(", ");
+    }
+
+    // Cocher / décocher : la liste de contrôle est redemandée au serveur
+    caseGroupe?.addEventListener("change", async () => {
+        try {
+            const donnees = await envoyer(false);
+            if (donnees.verification) afficherControles(donnees.controles);
+        } catch (e) { /* la liste affichée reste valable : le serveur revérifie à la clôture */ }
+    });
 
     function afficherControles(controles) {
         liste.replaceChildren();
@@ -84,6 +104,7 @@
         justif.value = "";
         erreur.textContent = "";
         resultatIA.replaceChildren();
+        if (caseGroupe) caseGroupe.checked = true;
         let donnees;
         try {
             donnees = await envoyer(false);
@@ -99,6 +120,7 @@
             window.showError?.(donnees.message || "La clôture a été refusée.");
             return;
         }
+        afficherGroupe(donnees.regroupees);
         afficherControles(donnees.controles);
         dialog.showModal();
         (problemes ? justif : confirmer).focus();
