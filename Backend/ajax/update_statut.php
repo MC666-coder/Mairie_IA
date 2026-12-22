@@ -50,6 +50,30 @@ if (!is_string($nouveau_statut) || !isset($statuts_autorises[$nouveau_statut])) 
     exit;
 }
 
+/* Vérification avant clôture (cloture_demande.php), faite ICI par le serveur :
+   1. sans « confirme », on renvoie la liste de contrôle (la fenêtre l'affiche) ;
+   2. un point en rouge oblige à écrire pourquoi on clôture quand même. */
+$problemesCloture = [];
+$justification = '';
+if ($nouveau_statut === 'cloturee' && $demandeDroits['statut'] !== 'cloturee') {
+    require_once __DIR__ . '/../Fonctions/cloture_demande.php';
+    $controles = controlesCloture($pdo, $demandeDroits);
+    $problemesCloture = problemesCloture($controles);
+    if (($_POST['confirme'] ?? '') !== '1') {
+        http_response_code(409);
+        echo json_encode(["success" => false, "verification" => true, "controles" => $controles,
+                          "message" => "Vérifiez le dossier avant de le clôturer."], JSON_UNESCAPED_UNICODE);
+        exit;
+    }
+    $justification = justificationCloture($_POST['justification'] ?? '');
+    if ($problemesCloture && $justification === '') {
+        http_response_code(422);
+        echo json_encode(["success" => false, "verification" => true, "controles" => $controles,
+                          "message" => "Expliquez pourquoi vous clôturez quand même (" . JUSTIFICATION_CLOTURE_MIN . " caractères au moins)."], JSON_UNESCAPED_UNICODE);
+        exit;
+    }
+}
+
 try {
     // Mise à jour du statut
     $update = $pdo->prepare("
@@ -60,6 +84,15 @@ try {
     $update->execute([$nouveau_statut, $demande_id]);
 
     $newDate = date('Y-m-d H:i:s');
+
+    // Clôture malgré un point en rouge : la raison reste dans les notes internes
+    $detailCloture = '';
+    if ($problemesCloture) {
+        $points = implode(' ; ', array_column($problemesCloture, 'texte'));
+        $pdo->prepare("INSERT INTO notes_demandes (demande_id, agent_id, note, created_at) VALUES (?, ?, ?, NOW())")
+            ->execute([$demande_id, $agent_id, "Clôture malgré : {$points}. Raison : {$justification}"]);
+        $detailCloture = "\nClôturée malgré : {$points}\nRaison : {$justification}";
+    }
 
     // Le citoyen est prévenu (notification, et e-mail pour les étapes importantes)
     notifierChangementStatut($pdo, $demande_id, (string) $demandeDroits['statut'], $nouveau_statut);
@@ -91,7 +124,7 @@ try {
         $demande_id,
         $agent_id,
         "Changement de statut",
-        "Nouveau statut : {$nouveau_statut}" . mentionOrigineIA($pdo, $demande_id, 'statut', (string) $nouveau_statut)
+        "Nouveau statut : {$nouveau_statut}" . mentionOrigineIA($pdo, $demande_id, 'statut', (string) $nouveau_statut) . $detailCloture
     ]);
 
     // HTML pour la timeline historique

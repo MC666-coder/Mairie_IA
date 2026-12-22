@@ -371,10 +371,7 @@ document.addEventListener("DOMContentLoaded", () => {
 
             const demandeId = this.dataset.demandeId;
 
-            ajaxAction(
-                `../Backend/ajax/update_statut.php?id=${demandeId}`,
-                formData,
-                (result) => {
+            const appliquerStatut = (result) => {
 
                     const newStatut = formData.get("statut");
 
@@ -395,8 +392,15 @@ document.addEventListener("DOMContentLoaded", () => {
 
                     rafraichirHistorique();
                     window.rafraichirActionsIA?.(); // boutons de l'IA en direct (analyse_ia.js)
-                }
-            );
+            };
+
+            // Clôture : d'abord la vérification du dossier (cloture_demande.js), imposée par le serveur
+            const dejaCloturee = document.querySelector(".statut")?.classList.contains("statut-cloturee");
+            if (formData.get("statut") === "cloturee" && !dejaCloturee && typeof window.verifierAvantCloture === "function") {
+                window.verifierAvantCloture(demandeId, appliquerStatut);
+                return;
+            }
+            ajaxAction(`../Backend/ajax/update_statut.php?id=${demandeId}`, formData, appliquerStatut);
         });
     }
 

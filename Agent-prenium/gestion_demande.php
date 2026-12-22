@@ -466,6 +466,32 @@ $delai      = echeanceDemande($demande);
                         <?php endif; ?>
                     </form>
 
+                    <?php if ($peutCloturer): ?>
+                        <!-- Vérification avant clôture (assets/js/cloture_demande.js) : la liste vient du SERVEUR
+                             (update_statut.php, cloture_demande.php) ; l'avis de l'IA est facultatif -->
+                        <dialog id="dialog-cloture" aria-labelledby="titre-cloture" data-demande-id="<?= (int) $demande_id ?>"
+                                class="m-auto w-[min(92vw,30rem)] rounded-3xl p-0 shadow-2xl ring-1 ring-encre-900/10 backdrop:bg-encre-900/40">
+                            <div class="p-5">
+                                <h2 id="titre-cloture" class="text-lg font-bold text-encre-900">Avant de clôturer DEM-<?= (int) $demande_id ?></h2>
+                                <ul id="controles-cloture" class="mt-3 space-y-1.5 text-sm"></ul>
+                                <button type="button" id="bouton-ia-cloture" class="mt-3 inline-flex cursor-pointer items-center gap-1.5 rounded-xl bg-white px-3 py-1.5 text-sm font-semibold text-violet-800 ring-1 ring-violet-600/30 transition hover:bg-violet-50 disabled:cursor-wait disabled:opacity-60">
+                                    <?= icone('assistant') ?> <span>Vérifier aussi avec l’IA (facultatif)</span>
+                                </button>
+                                <div id="resultat-ia-cloture" class="mt-2 text-sm" aria-live="polite"></div>
+                                <div id="zone-justification-cloture" class="mt-3" hidden>
+                                    <label for="justification-cloture" class="etiquette-agent">Pourquoi clôturer quand même ? <span class="font-normal text-encre-500">(gardé en note interne)</span></label>
+                                    <textarea id="justification-cloture" rows="2" maxlength="500" class="champ-agent mt-1 w-full resize-y"
+                                              placeholder="Ex. le citoyen a eu sa réponse par téléphone le 20/12."></textarea>
+                                </div>
+                                <p id="erreur-cloture" class="mt-2 text-sm font-medium text-red-700" role="alert"></p>
+                                <div class="mt-4 flex flex-wrap justify-end gap-2">
+                                    <button type="button" id="annuler-cloture" class="cursor-pointer rounded-xl px-4 py-2 text-sm font-semibold text-encre-600 ring-1 ring-encre-200 hover:bg-encre-50">Revenir au dossier</button>
+                                    <button type="button" id="confirmer-cloture" class="cursor-pointer rounded-xl bg-marque-600 px-4 py-2 text-sm font-semibold text-white hover:bg-marque-700">Clôturer</button>
+                                </div>
+                            </div>
+                        </dialog>
+                    <?php endif; ?>
+
                     <!-- Priorité (Modifier_priorite.php) : interne à la mairie, le citoyen n'est pas prévenu -->
                     <form id="form-priorite" class="mt-4" data-demande-id="<?= (int) $demande_id ?>">
                         <label for="priorite" class="etiquette-agent">Priorité</label>
@@ -613,6 +639,7 @@ $delai      = echeanceDemande($demande);
 <script src="../Frontend/assets/js/historique_notes.js?v=<?= @filemtime(__DIR__ . '/../Frontend/assets/js/historique_notes.js') ?>" defer></script>
 <script src="../Frontend/assets/js/demande.js?v=<?= @filemtime(__DIR__ . '/../Frontend/assets/js/demande.js') ?>" defer></script>
 <script src="assets/js/detail_demande.js?v=<?= @filemtime(__DIR__ . '/assets/js/detail_demande.js') ?>" defer></script>
+<?php if ($peutCloturer): ?><script src="assets/js/cloture_demande.js?v=<?= @filemtime(__DIR__ . '/assets/js/cloture_demande.js') ?>" defer></script><?php endif; ?>
 <?php if ($estAssigne): ?><script src="assets/js/reponse_citoyen_ia.js?v=<?= @filemtime(__DIR__ . '/assets/js/reponse_citoyen_ia.js') ?>" defer></script><?php endif; ?>
 <script src="assets/js/analyse_ia.js?v=<?= @filemtime(__DIR__ . '/assets/js/analyse_ia.js') ?>" defer></script>
 
