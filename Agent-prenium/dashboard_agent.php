@@ -211,6 +211,9 @@ $ongletNouvelles = (int) $stats['nouvelle_demandes'] > 0 ? 'nouvelle' : 'analyse
                 Bonjour, <?= eAgent($agent['prenom_agent']) ?>
             </h1>
             <p class="mt-1 text-sm text-encre-500"><?= eAgent($sousTitre) ?></p>
+            <?php if (peutUnDe(['statistiques_globales', 'traiter_demandes_service'])): ?>
+                <a href="tendances_demandes.php" class="mt-2 inline-flex items-center gap-1.5 text-sm font-semibold text-marque-700 hover:underline"><?= icone('tendance') ?> Tendances de la semaine</a>
+            <?php endif; ?>
         </div>
         <!-- Raccourci vers les demandes que personne n'a encore prises en charge -->
         <?php if (!$voitDemandes): ?>

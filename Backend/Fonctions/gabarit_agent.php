@@ -22,6 +22,7 @@ require_once __DIR__ . '/../Middleware/permissions.php'; // peut(), libelleProfi
 const MENU_AGENT = [
     'tableau'    => ['dashboard_agent.php',    'Tableau de bord',      'tableau',         []],
     'demandes'   => ['gestion_demandes.php',   'Gestion des demandes', 'boite-reception', ['voir_toutes_demandes', 'voir_demandes_service', 'voir_demandes_a_orienter']],
+    'tendances'  => ['tendances_demandes.php', 'Tendances',            'tendance',        ['statistiques_globales', 'traiter_demandes_service']],
     'evenements' => ['gestion_evenements.php', 'Agenda municipal',     'calendrier',      ['proposer_evenement']],
     'actualites' => ['gestion_actualites.php', 'Actualités',           'megaphone',       ['publier_actualites']],
     'newsletter' => ['gestion_newsletter.php', 'Newsletter',           'courrier',        ['envoyer_newsletter']],
