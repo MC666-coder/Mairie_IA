@@ -21,6 +21,7 @@ header("Referrer-Policy: strict-origin-when-cross-origin");
    1) Vérification de la session agent
 --------------------------------------------------------- */
 require_once __DIR__ . '/../Backend/Fonctions/acces_demandes.php'; // périmètre selon le profil
+require_once __DIR__ . '/../Backend/Fonctions/delais_demandes.php'; // alertes de délai
 require_once __DIR__ . '/../Backend/Agent_API/analyse_demande_ia.php'; // résumé court de l'analyse IA
 $agent_id = exiger_agent(); // session + profil relu dans la base
 
@@ -80,6 +81,41 @@ if (peut('statistiques_globales')) {
         GROUP BY d.service_id, s.nom_service
         ORDER BY total DESC, s.nom_service
     ")->fetchAll(PDO::FETCH_ASSOC);
+}
+
+/* Alertes de délai (même périmètre que les chiffres ; échéance = réception + délai du service) */
+$retards = ['nombre' => 0, 'bientot' => 0, 'parService' => [], 'liste' => []];
+if ($voitChiffres) {
+    try {
+        [$condRetard, $paramsRetard] = conditionDelaiSql('retard');
+        [$condBientot, $paramsBientot] = conditionDelaiSql('bientot');
+        $stmt = $pdo->prepare("SELECT SUM($condRetard) AS retard, SUM($condBientot) AS bientot
+                               FROM demandes d LEFT JOIN services s ON s.id = d.service_id WHERE $conditionChiffres");
+        $stmt->execute([...$paramsRetard, ...$paramsBientot, ...$paramsChiffres]);
+        $ligne = $stmt->fetch(PDO::FETCH_ASSOC);
+        $retards['nombre']  = (int) ($ligne['retard'] ?? 0);
+        $retards['bientot'] = (int) ($ligne['bientot'] ?? 0);
+        if ($retards['nombre'] > 0) {
+            // Où ça bloque : nombre de demandes en retard par service (chiffres seulement)
+            $stmt = $pdo->prepare("SELECT s.nom_service, COUNT(*) AS n
+                                   FROM demandes d JOIN services s ON s.id = d.service_id
+                                   WHERE $condRetard AND $conditionChiffres
+                                   GROUP BY s.id, s.nom_service ORDER BY n DESC, s.nom_service LIMIT 6");
+            $stmt->execute([...$paramsRetard, ...$paramsChiffres]);
+            $retards['parService'] = $stmt->fetchAll(PDO::FETCH_ASSOC);
+        }
+        if ($voitDemandes && $retards['nombre'] > 0) {
+            // Les plus en retard d'abord (numéro + service : pas de donnée personnelle)
+            $stmt = $pdo->prepare("SELECT d.id, d.created_at, d.statut, s.nom_service, s.delai_moyen
+                                   FROM demandes d JOIN services s ON s.id = d.service_id
+                                   WHERE $condRetard AND $conditionVisibles
+                                   ORDER BY " . sqlEcheanceDemande() . " ASC, d.id ASC LIMIT 4");
+            $stmt->execute([...$paramsRetard, ...$paramsVisibles]);
+            $retards['liste'] = $stmt->fetchAll(PDO::FETCH_ASSOC);
+        }
+    } catch (PDOException $e) {
+        error_log('dashboard_agent : calcul des retards impossible');
+    }
 }
 
 $statQuery = $pdo->prepare("
@@ -216,6 +252,74 @@ $ongletNouvelles = (int) $stats['nouvelle_demandes'] > 0 ? 'nouvelle' : 'analyse
             </div>
             <?php endif; ?>
         <?php endforeach; ?>
+    </section>
+    <?php endif; ?>
+
+    <?php if ($voitChiffres): ?>
+    <!-- ALERTES DE DÉLAI (échéance = réception + délai du service ; chacun selon son périmètre) -->
+    <section class="carte-agent mt-8 <?= $retards['nombre'] > 0 ? 'ring-red-600/20' : '' ?>" aria-labelledby="titre-retards">
+        <div class="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
+            <div>
+                <h2 id="titre-retards" class="titre-carte"><?= icone('alerte') ?> Délais</h2>
+                <?php if ($retards['nombre'] === 0 && $retards['bientot'] === 0): ?>
+                    <p class="mt-2 inline-flex items-center gap-1.5 text-sm font-medium text-marque-700"><?= icone('valide') ?> Aucune demande en retard, aucune échéance dans les 2 jours.</p>
+                <?php else: ?>
+                    <p class="mt-2 flex flex-wrap items-baseline gap-x-2">
+                        <span class="text-3xl font-extrabold tracking-tight <?= $retards['nombre'] > 0 ? 'text-red-700' : 'text-encre-900' ?>"><?= $retards['nombre'] ?></span>
+                        <span class="text-sm text-encre-500">en retard<?= $retards['bientot'] > 0 ? ' · ' . $retards['bientot'] . ' à échéance dans 2 jours ou moins' : '' ?></span>
+                    </p>
+                <?php endif; ?>
+            </div>
+            <?php if ($voitDemandes && ($retards['nombre'] > 0 || $retards['bientot'] > 0)): ?>
+                <div class="flex flex-wrap gap-2">
+                    <?php if ($retards['nombre'] > 0): ?>
+                        <a href="gestion_demandes.php?delai=retard" class="inline-flex items-center gap-1.5 rounded-full bg-red-50 px-3.5 py-1.5 text-sm font-semibold text-red-700 ring-1 ring-red-600/20 transition hover:bg-red-100">
+                            En retard <span class="rounded-full bg-white px-2 py-0.5 text-xs font-bold"><?= $retards['nombre'] ?></span> <?= icone('fleche-droite') ?>
+                        </a>
+                    <?php endif; ?>
+                    <?php if ($retards['bientot'] > 0): ?>
+                        <a href="gestion_demandes.php?delai=bientot" class="inline-flex items-center gap-1.5 rounded-full bg-amber-50 px-3.5 py-1.5 text-sm font-semibold text-amber-800 ring-1 ring-amber-600/20 transition hover:bg-amber-100">
+                            ≤ 2 jours <span class="rounded-full bg-white px-2 py-0.5 text-xs font-bold"><?= $retards['bientot'] ?></span> <?= icone('fleche-droite') ?>
+                        </a>
+                    <?php endif; ?>
+                </div>
+            <?php endif; ?>
+        </div>
+
+        <?php if ($retards['parService'] || $retards['liste']): ?>
+        <div class="mt-5 grid gap-6 lg:grid-cols-2">
+            <?php if ($retards['parService']):
+                $maxService = max(array_map(fn ($l) => (int) $l['n'], $retards['parService'])); ?>
+                <div>
+                    <h3 class="text-xs font-semibold uppercase tracking-wider text-encre-500">Retards par service</h3>
+                    <ul class="mt-3 space-y-2">
+                        <?php foreach ($retards['parService'] as $l): ?>
+                            <li class="grid grid-cols-[minmax(0,9rem)_1fr_2rem] items-center gap-3 text-sm">
+                                <span class="truncate text-encre-700"><?= eAgent($l['nom_service']) ?></span>
+                                <span class="h-2 rounded-full bg-encre-100" aria-hidden="true"><span class="block h-2 rounded-full bg-red-500" style="width: <?= max(6, (int) round(100 * (int) $l['n'] / $maxService)) ?>%"></span></span>
+                                <span class="text-right font-bold text-red-700"><?= (int) $l['n'] ?></span>
+                            </li>
+                        <?php endforeach; ?>
+                    </ul>
+                </div>
+            <?php endif; ?>
+            <?php if ($retards['liste']): ?>
+                <div>
+                    <h3 class="text-xs font-semibold uppercase tracking-wider text-encre-500">Les plus en retard</h3>
+                    <ul class="mt-2 divide-y divide-encre-100">
+                        <?php foreach ($retards['liste'] as $d): $p = pastilleEcheance($d); ?>
+                            <li>
+                                <a href="gestion_demande.php?id=<?= (int) $d['id'] ?>" class="flex items-center justify-between gap-3 py-2 text-sm transition hover:text-marque-700">
+                                    <span class="min-w-0 truncate"><span class="font-mono font-bold text-encre-900">DEM-<?= (int) $d['id'] ?></span> <span class="text-encre-500">· <?= eAgent($d['nom_service']) ?></span></span>
+                                    <?php if ($p): ?><span class="shrink-0 rounded-full px-2 py-0.5 text-[11px] font-semibold ring-1 ring-inset <?= $p[1] ?>"><?= eAgent($p[0]) ?></span><?php endif; ?>
+                                </a>
+                            </li>
+                        <?php endforeach; ?>
+                    </ul>
+                </div>
+            <?php endif; ?>
+        </div>
+        <?php endif; ?>
     </section>
     <?php endif; ?>
 

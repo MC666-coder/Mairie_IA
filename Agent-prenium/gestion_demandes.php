@@ -4,6 +4,7 @@ require_once __DIR__ . '/../Backend/Config/session_init.php';
 require_once __DIR__ . '/../Backend/Fonctions/gabarit_agent.php'; // barre latérale, pastilles, assistant IA, agent.css
 require_once __DIR__ . '/../Backend/Config/db.php';
 require_once __DIR__ . '/../Backend/Fonctions/acces_demandes.php'; // demandes visibles selon le profil
+require_once __DIR__ . '/../Backend/Fonctions/delais_demandes.php'; // échéances et alertes de délai
 
 /* ---------------------------------------------------------
    1) Sécurité session + droit de voir des demandes
@@ -44,10 +45,12 @@ $filtre_statut   = (string) ($_GET['statut'] ?? '');
 $filtre_priorite = (string) ($_GET['priorite'] ?? '');
 $filtre_service  = (string) ($_GET['service_id'] ?? '');
 $filtre_agent    = (string) ($_GET['agent_assigne'] ?? '');
+$filtre_delai    = (string) ($_GET['delai'] ?? '');   // « retard » ou « bientot »
 
 if (!isset(STATUTS_AGENT[$filtre_statut]))     { $filtre_statut = ''; }
 if (!isset(PRIORITES_AGENT[$filtre_priorite])) { $filtre_priorite = ''; }
 if (!ctype_digit($filtre_service))             { $filtre_service = ''; }
+if (!isset(FILTRES_DELAI[$filtre_delai]))      { $filtre_delai = ''; }
 // « aucun » = demandes que personne n'a encore prises en charge
 if ($filtre_agent !== 'aucun' && !ctype_digit($filtre_agent)) { $filtre_agent = ''; }
 
@@ -102,6 +105,27 @@ if ($filtre_agent === 'aucun') {
     $params[] = (int) $filtre_agent;
 }
 
+// Alertes de délai : nombre de demandes en retard / à échéance proche, avec les autres filtres
+$compteursDelai = ['retard' => 0, 'bientot' => 0];
+$avantDelai = [$where, $params];
+foreach (array_keys($compteursDelai) as $type) {
+    [$condition, $paramsDelai] = conditionDelaiSql($type);
+    try {
+        $stmt = $pdo->prepare("SELECT COUNT(*) FROM demandes d LEFT JOIN types_demandes td ON d.type_id = td.id
+                               LEFT JOIN services s ON d.service_id = s.id LEFT JOIN citoyens c ON d.citoyen_id = c.id
+                               WHERE " . implode(' AND ', [...$where, $condition]));
+        $stmt->execute([...$params, ...$paramsDelai]);
+        $compteursDelai[$type] = (int) $stmt->fetchColumn();
+    } catch (PDOException $e) {
+        error_log('gestion_demandes : comptage des retards impossible');
+    }
+}
+if ($filtre_delai !== '') {
+    [$condition, $paramsDelai] = conditionDelaiSql($filtre_delai);
+    $where[] = $condition;
+    array_push($params, ...$paramsDelai);
+}
+
 $jointures = "
     FROM demandes d
     LEFT JOIN types_demandes td ON d.type_id = td.id
@@ -147,10 +171,10 @@ $demandes = [];
 try {
     $listStmt = $pdo->prepare("
         SELECT d.id, td.libelle AS type_libelle, d.message, d.priorite, d.statut, d.agent_id, d.created_at,
-               s.nom_service, c.prenom_citoyen, c.nom_citoyen, a.prenom AS prenom_agent, a.nom AS nom_agent
+               s.nom_service, s.delai_moyen, c.prenom_citoyen, c.nom_citoyen, a.prenom AS prenom_agent, a.nom AS nom_agent
         $jointures
         $whereSql
-        ORDER BY d.created_at DESC, d.id DESC
+        ORDER BY " . ($filtre_delai !== '' ? sqlEcheanceDemande() . ' ASC, d.id ASC' : 'd.created_at DESC, d.id DESC') . "
         LIMIT $parPage OFFSET $offset
     ");
     $listStmt->execute($params);
@@ -164,7 +188,7 @@ try {
 --------------------------------------------------------- */
 $filtresActifs = array_filter([
     'q' => $q, 'statut' => $filtre_statut, 'priorite' => $filtre_priorite,
-    'service_id' => $filtre_service, 'agent_assigne' => $filtre_agent,
+    'service_id' => $filtre_service, 'agent_assigne' => $filtre_agent, 'delai' => $filtre_delai,
 ], fn ($v) => $v !== '');
 
 function urlGestion(array $filtres, array $changements = []): string
@@ -177,7 +201,7 @@ function urlGestion(array $filtres, array $changements = []): string
     return 'gestion_demandes.php' . ($tout ? '?' . http_build_query($tout) : '');
 }
 
-$autresFiltres = $q !== '' || $filtre_priorite !== '' || $filtre_service !== '' || $filtre_agent !== '';
+$autresFiltres = $q !== '' || $filtre_priorite !== '' || $filtre_service !== '' || $filtre_agent !== '' || $filtre_delai !== '';
 
 /** Classes d'une liste déroulante de filtre (plus visible quand un filtre est choisi). */
 function classeFiltre(bool $actif): string
@@ -258,11 +282,29 @@ function classeFiltre(bool $actif): string
         <?php endforeach; ?>
     </nav>
 
+    <!-- ALERTES DE DÉLAI (échéance = réception + délai du service ; un clic = filtre, du plus en retard au moins) -->
+    <nav class="mt-3 flex flex-wrap items-center gap-2" aria-label="Filtrer par échéance">
+        <?php foreach (FILTRES_DELAI as $cle => $libelle):
+            $actif = $filtre_delai === $cle;
+            $couleur = $cle === 'retard'
+                ? ($actif ? 'bg-red-600 text-white' : 'bg-red-50 text-red-700 ring-1 ring-red-600/20 hover:bg-red-100')
+                : ($actif ? 'bg-amber-500 text-white' : 'bg-amber-50 text-amber-800 ring-1 ring-amber-600/20 hover:bg-amber-100'); ?>
+            <a href="<?= eAgent(urlGestion($filtresActifs, ['delai' => $actif ? '' : $cle])) ?>" <?= $actif ? 'aria-current="page"' : '' ?>
+               class="inline-flex items-center gap-2 rounded-full px-3.5 py-1.5 text-sm font-semibold transition <?= $couleur ?>">
+                <?= icone($cle === 'retard' ? 'alerte' : 'horloge') ?> <?= eAgent($libelle) ?>
+                <span class="rounded-full px-2 py-0.5 text-xs font-bold <?= $actif ? 'bg-white/25' : 'bg-white' ?>"><?= (int) $compteursDelai[$cle] ?></span>
+            </a>
+        <?php endforeach; ?>
+    </nav>
+
     <!-- RECHERCHE ET FILTRES (appliqués dès qu'on change une liste : portail_agent.js) -->
     <form method="GET" action="gestion_demandes.php" data-filtres-auto
           class="mt-4 flex flex-col gap-2 rounded-2xl bg-white p-3 shadow-sm ring-1 ring-encre-900/5 xl:flex-row xl:items-center">
         <?php if ($filtre_statut !== ''): ?>
             <input type="hidden" name="statut" value="<?= eAgent($filtre_statut) ?>">
+        <?php endif; ?>
+        <?php if ($filtre_delai !== ''): ?>
+            <input type="hidden" name="delai" value="<?= eAgent($filtre_delai) ?>">
         <?php endif; ?>
 
         <div class="relative min-w-0 flex-1 xl:min-w-64">
@@ -340,7 +382,7 @@ function classeFiltre(bool $actif): string
         <?php else: ?>
             <!-- En-têtes (grand écran) -->
             <div class="hidden grid-cols-[84px_minmax(0,1fr)_120px_150px_140px_20px] gap-4 border-b border-encre-100 bg-encre-50 px-5 py-3 text-xs font-semibold uppercase tracking-wider text-encre-500 xl:grid">
-                <span>N°</span><span>Demande</span><span>Statut</span><span>Assignée à</span><span>Reçue le</span><span></span>
+                <span>N°</span><span>Demande</span><span>Statut</span><span>Assignée à</span><span>Reçue · échéance</span><span></span>
             </div>
             <ul class="divide-y divide-encre-100">
                 <?php foreach ($demandes as $d):
@@ -373,7 +415,12 @@ function classeFiltre(bool $actif): string
                                     <span class="inline-flex items-center gap-1 text-encre-400"><?= icone('utilisateur') ?> Non assignée</span>
                                 <?php endif; ?>
                             </div>
-                            <div class="flex items-center gap-1.5 text-xs text-encre-500"><?= icone('horloge') ?> <?= eAgent(dateAgent($d['created_at'])) ?></div>
+                            <div class="flex flex-wrap items-center gap-1.5 text-xs text-encre-500 xl:flex-col xl:items-start">
+                                <span class="inline-flex items-center gap-1.5"><?= icone('horloge') ?> <?= eAgent(dateAgent($d['created_at'])) ?></span>
+                                <?php if ($pastille = pastilleEcheance($d)): ?>
+                                    <span class="rounded-full px-2 py-0.5 text-[11px] font-semibold ring-1 ring-inset <?= $pastille[1] ?>"><?= eAgent($pastille[0]) ?></span>
+                                <?php endif; ?>
+                            </div>
                             <span class="hidden text-encre-300 transition group-hover:translate-x-0.5 group-hover:text-marque-600 xl:block"><?= icone('chevron-droite') ?></span>
                         </a>
                     </li>
