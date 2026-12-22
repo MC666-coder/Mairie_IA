@@ -36,6 +36,7 @@ const JOURNAUX = [
     'motdepasse' => ['reset_request.log',   'Mots de passe oubliés'],
     'rgpd'       => ['rgpd.log',            'RGPD'],
     'agenda'     => ['evenements.log',      'Agenda'],
+    'delais'     => ['delais_services.log', 'Délais des services'],
 ];
 const LIGNES_AFFICHEES = 200;
 

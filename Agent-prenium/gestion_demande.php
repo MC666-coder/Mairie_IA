@@ -13,6 +13,7 @@ require_once __DIR__ . '/../Backend/Config/db.php';
 require_once __DIR__ . '/../Backend/Fonctions/icones.php';
 require_once __DIR__ . '/../Backend/Fonctions/acces_demandes.php'; // droits selon le profil
 require_once __DIR__ . '/../Backend/Agent_API/analyse_demande_ia.php'; // bouton « Analyser cette demande »
+require_once __DIR__ . '/../Backend/Fonctions/delais_demandes.php';     // échéance (délai du service)
 
 $erreur = null;
 $success = null;
@@ -75,6 +76,7 @@ if (!$erreur) {
                 d.*,
                 td.libelle AS type_libelle,
                 s.nom_service,
+                s.delai_moyen,
                 c.prenom_citoyen,
                 c.nom_citoyen,
                 c.email_citoyen,
@@ -226,6 +228,8 @@ if (!$erreur) {
 $estAssigne = (int) $demande['agent_id'] === (int) $agent_id;
 $citoyen    = trim(($demande['prenom_citoyen'] ?? '') . ' ' . ($demande['nom_citoyen'] ?? '')) ?: 'Citoyen inconnu';
 $assigne    = $demande['agent_id'] ? trim(($demande['agent_prenom'] ?? '') . ' ' . ($demande['agent_nom'] ?? '')) : '';
+// Échéance calculée par le serveur : date de réception + délai du service (delais_demandes.php)
+$delai      = echeanceDemande($demande);
 ?>
 
 <main class="page-detail-agent mx-auto max-w-7xl px-4 py-6 sm:px-6 lg:px-10 lg:py-8">
@@ -246,6 +250,10 @@ $assigne    = $demande['agent_id'] ? trim(($demande['agent_prenom'] ?? '') . ' '
             </h1>
             <p class="mt-2 flex flex-wrap items-center gap-x-4 gap-y-1 text-sm text-encre-500">
                 <span class="inline-flex items-center gap-1.5"><?= icone('horloge') ?> Reçue le <?= eAgent(dateAgent($demande['created_at'])) ?></span>
+                <?php if ($delai['echeance'] && !$delai['terminee']): ?>
+                    <span class="inline-flex items-center gap-1.5 <?= $delai['retard'] ? 'font-semibold text-amber-700' : '' ?>"><?= icone('calendrier') ?>
+                        Échéance le <?= eAgent(dateCourteDelai($delai['echeance'])) ?> (délai <?= eAgent(texteJours($delai['delai'])) ?>)<?= $delai['retard'] ? ' · dépassée de ' . eAgent(texteJours($delai['retard'])) : '' ?></span>
+                <?php endif; ?>
                 <span class="inline-flex items-center gap-1.5"><?= icone('stylo') ?> Mise à jour : <span id="date-mise-a-jour"><?= eAgent($demande['date_mise_a_jour'] ? dateAgent($demande['date_mise_a_jour']) : '—') ?></span></span>
             </p>
         </div>
@@ -335,6 +343,39 @@ $assigne    = $demande['agent_id'] ? trim(($demande['agent_prenom'] ?? '') . ' '
                                 : ' Son responsable de service l’attribuera.' ?></span>
                         </p>
                     <?php else: ?>
+                        <!-- Projet de réponse par l'IA, avec les vrais délais (assets/js/reponse_citoyen_ia.js →
+                             Backend/Agent_API/proposer_reponse_citoyen.php) : il remplit la zone, rien n'est envoyé -->
+                        <div id="reponse-ia" class="mb-2 rounded-2xl bg-violet-50/60 p-3 ring-1 ring-violet-600/15"
+                             data-demande-id="<?= (int) $demande['id'] ?>" data-csrf="<?= eAgent(jeton_csrf()) ?>">
+                            <?php if ($delai['retard']): ?>
+                                <p class="mb-2 flex items-start gap-2 rounded-xl bg-amber-50 p-2.5 text-sm text-amber-900 ring-1 ring-amber-600/25">
+                                    <?= icone('alerte', 'mt-0.5 shrink-0') ?>
+                                    <span>Échéance dépassée de <?= eAgent(texteJours($delai['retard'])) ?> (le <?= eAgent(dateCourteDelai($delai['echeance'])) ?>) : la réponse proposée présentera des excuses, sans nouvelle date.</span>
+                                </p>
+                            <?php endif; ?>
+                            <fieldset class="flex flex-wrap items-center gap-1.5">
+                                <legend class="sr-only">Type de réponse</legend>
+                                <?php foreach (LIBELLES_TONS_REPONSE as $cle => $libelle): ?>
+                                    <label class="ton-reponse-ia">
+                                        <input type="radio" name="ton-reponse-ia" value="<?= eAgent($cle) ?>" class="sr-only" <?= $cle === ($demande['statut'] === 'resolue' ? 'finale' : 'prise_en_charge') ? 'checked' : '' ?>>
+                                        <span><?= eAgent($libelle) ?></span>
+                                    </label>
+                                <?php endforeach; ?>
+                                <button type="button" id="bouton-reponse-ia" class="ml-auto inline-flex cursor-pointer items-center gap-1.5 rounded-xl bg-white px-3 py-1.5 text-sm font-semibold text-violet-800 ring-1 ring-violet-600/30 transition hover:bg-violet-100 disabled:cursor-wait disabled:opacity-60">
+                                    <?= icone('assistant') ?> <span>Proposer une réponse</span>
+                                </button>
+                            </fieldset>
+                            <p class="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-encre-500">
+                                <span>Reçue le <?= eAgent(dateCourteDelai($delai['recue'])) ?></span>
+                                <?php if ($delai['delai']): ?>
+                                    <span>· délai <?= eAgent($demande['nom_service'] ?? '') ?> <?= eAgent(texteJours($delai['delai'])) ?></span>
+                                    <span>· échéance <?= eAgent(dateCourteDelai($delai['echeance'])) ?></span>
+                                <?php else: ?>
+                                    <span>· aucun délai fixé pour ce service : la réponse n’en annoncera pas</span>
+                                <?php endif; ?>
+                            </p>
+                            <div id="resultat-reponse-ia" class="mt-2 text-sm" aria-live="polite"></div>
+                        </div>
                         <div class="rounded-2xl border border-encre-200 bg-white transition focus-within:border-marque-500 focus-within:ring-4 focus-within:ring-marque-500/15">
                             <label for="message-agent" class="sr-only">Votre message au citoyen</label>
                             <textarea id="message-agent" name="message" rows="3" required
@@ -572,6 +613,7 @@ $assigne    = $demande['agent_id'] ? trim(($demande['agent_prenom'] ?? '') . ' '
 <script src="../Frontend/assets/js/historique_notes.js?v=<?= @filemtime(__DIR__ . '/../Frontend/assets/js/historique_notes.js') ?>" defer></script>
 <script src="../Frontend/assets/js/demande.js?v=<?= @filemtime(__DIR__ . '/../Frontend/assets/js/demande.js') ?>" defer></script>
 <script src="assets/js/detail_demande.js?v=<?= @filemtime(__DIR__ . '/assets/js/detail_demande.js') ?>" defer></script>
+<?php if ($estAssigne): ?><script src="assets/js/reponse_citoyen_ia.js?v=<?= @filemtime(__DIR__ . '/assets/js/reponse_citoyen_ia.js') ?>" defer></script><?php endif; ?>
 <script src="assets/js/analyse_ia.js?v=<?= @filemtime(__DIR__ . '/assets/js/analyse_ia.js') ?>" defer></script>
 
 </body>

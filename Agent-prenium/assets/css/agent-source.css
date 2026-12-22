@@ -112,6 +112,10 @@
     }
     .ia-messages .ia-lien-page > span:first-child { @apply flex-1; }
     .ia-messages .ia-fleche { @apply shrink-0 text-marque-700; }
+    /* Type de réponse au citoyen proposé par l'IA (page d'une demande) */
+    .ton-reponse-ia {
+        @apply cursor-pointer rounded-full bg-white px-3 py-1 text-xs font-semibold text-encre-600 ring-1 ring-encre-900/15 transition hover:ring-violet-400 has-checked:bg-violet-100 has-checked:text-violet-800 has-checked:ring-violet-500 has-focus-visible:outline-2 has-focus-visible:outline-violet-500;
+    }
     .ia-messages .msg-erreur {
         @apply flex items-start gap-2 bg-red-50 text-red-800 ring-red-600/20;
     }

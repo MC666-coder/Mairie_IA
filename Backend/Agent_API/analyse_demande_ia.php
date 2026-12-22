@@ -94,16 +94,50 @@ function similairesDemande(PDO $pdo, array $demande): array
     return $liste;
 }
 
+/**
+ * Nom et prénom connus du citoyen (compte et demande) : le filtre automatique ne
+ * reconnaît pas un nom écrit sans civilité (« Jean Martin » en signature), on
+ * remplace donc AUSSI ceux-là par [nom] avant tout envoi à l'IA.
+ * @return list<string>
+ */
+function nomsCitoyenDemande(PDO $pdo, array $demande): array
+{
+    $stmt = $pdo->prepare("SELECT c.prenom_citoyen, c.nom_citoyen, d.nom_citoyen AS nom_demande
+                           FROM demandes d LEFT JOIN citoyens c ON c.id = d.citoyen_id WHERE d.id = ?");
+    $stmt->execute([(int) $demande['id']]);
+    $mots = [];
+    foreach ($stmt->fetch(PDO::FETCH_ASSOC) ?: [] as $valeur) {
+        foreach (preg_split('/[\s,;]+/u', (string) $valeur) as $mot) {
+            if (mb_strlen($mot) >= 3) {
+                $mots[mb_strtolower($mot)] = $mot;
+            }
+        }
+    }
+    return array_values($mots);
+}
+
+/** Masque les noms du citoyen dans un texte (mots entiers, sans tenir compte des majuscules). */
+function masquerNomsCitoyen(string $texte, array $noms): string
+{
+    foreach ($noms as $nom) {
+        $texte = preg_replace('/(?<![\p{L}])' . preg_quote($nom, '/') . '(?![\p{L}])/iu', '[nom]', $texte) ?? $texte;
+    }
+    return $texte;
+}
+
 /** Texte du dossier envoyé à l'IA : uniquement des données pseudonymisées. */
 function dossierPourIA(PDO $pdo, array $demande, array $similaires): string
 {
     $id = (int) $demande['id'];
+    // Textes écrits par les personnes : filtre automatique PUIS noms connus du citoyen
+    $noms = nomsCitoyenDemande($pdo, $demande);
+    $propre = fn (string $texte): string => masquerNomsCitoyen(sanitizeAgentMessage($texte), $noms);
     $t = "DOSSIER DEM-{$id} (fourni par le portail)\n";
     $t .= "Type : " . ($demande['type_libelle'] ?? 'non renseigné') . "\n";
     $t .= "Service actuel : " . ($demande['nom_service'] ?? 'non attribué') . "\n";
     $t .= "Statut : " . ($demande['statut'] ?? '') . " · Priorité actuelle : " . ($demande['priorite'] ?? '') . "\n";
     $t .= "Reçue le : " . date('d/m/Y à H\hi', strtotime((string) $demande['created_at'])) . "\n";
-    $t .= "\nMessage du citoyen :\n" . sanitizeAgentMessage((string) $demande['message']) . "\n";
+    $t .= "\nMessage du citoyen :\n" . $propre((string) $demande['message']) . "\n";
 
     $notes = $pdo->prepare("SELECT note FROM notes_demandes WHERE demande_id = ? ORDER BY created_at DESC LIMIT 5");
     $notes->execute([$id]);
@@ -111,7 +145,7 @@ function dossierPourIA(PDO $pdo, array $demande, array $similaires): string
     if ($notes) {
         $t .= "\nNotes internes des agents (les plus récentes) :\n";
         foreach ($notes as $n) {
-            $t .= "- " . mb_substr(sanitizeAgentMessage((string) $n), 0, 400) . "\n";
+            $t .= "- " . mb_substr($propre((string) $n), 0, 400) . "\n";
         }
     }
 
@@ -122,7 +156,7 @@ function dossierPourIA(PDO $pdo, array $demande, array $similaires): string
         $t .= "\nDerniers échanges avec le citoyen :\n";
         foreach ($msgs as $m) {
             $qui = $m['auteur_type'] === 'agent' ? 'Mairie' : 'Citoyen';
-            $t .= "- {$qui} : " . mb_substr(sanitizeAgentMessage((string) $m['message']), 0, 400) . "\n";
+            $t .= "- {$qui} : " . mb_substr($propre((string) $m['message']), 0, 400) . "\n";
         }
     }
 

@@ -92,7 +92,7 @@ const PERMISSIONS_PROFILS = [
         'cloturer_toutes_demandes',
         'proposer_evenement', 'publier_tous_evenements', 'modifier_tous_evenements',
         'publier_actualites', 'envoyer_newsletter', 'gerer_jeu', 'gerer_connaissances_ia',
-        'gerer_travaux',
+        'gerer_travaux', 'gerer_delais',
         'statistiques_globales',
     ],
     'direction' => [
@@ -100,7 +100,7 @@ const PERMISSIONS_PROFILS = [
         'cloturer_toutes_demandes',
         'proposer_evenement', 'publier_tous_evenements', 'modifier_tous_evenements',
         'publier_actualites', 'envoyer_newsletter', 'gerer_jeu', 'gerer_connaissances_ia',
-        'gerer_travaux',
+        'gerer_travaux', 'gerer_delais',
         'statistiques_globales',
     ],
     'responsable' => [
@@ -141,6 +141,7 @@ const TABLEAU_DROITS = [
     'Prendre en charge une demande libre'   => ['attribuer_toutes_demandes', 'prendre_en_charge', 'son service'],
     'Traiter (statut, documents, notes)'    => ['traiter_toutes_demandes', 'traiter_demandes_service', 'son service'],
     'Clôturer ou rouvrir une demande'       => ['cloturer_toutes_demandes', 'cloturer_demandes_service', 'son service'],
+    'Délais de traitement des services'     => ['gerer_delais', null, ''],
     'Proposer un événement'                 => ['proposer_evenement', null, ''],
     'Publier un événement'                  => ['publier_tous_evenements', 'publier_evenements_service', 'son service'],
     'Écrire et publier les actualités'      => ['publier_actualites', null, ''],

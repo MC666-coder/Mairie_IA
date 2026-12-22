@@ -222,6 +222,9 @@ function classeFiltre(bool $actif): string
                 Les nouvelles demandes à orienter vers le bon service.
             <?php endif; ?>
         </p>
+        <?php if (peut('gerer_delais')): ?>
+            <a href="delais_services.php" class="mt-2 inline-flex items-center gap-1.5 text-sm font-semibold text-marque-700 hover:underline"><?= icone('horloge') ?> Délais de traitement des services</a>
+        <?php endif; ?>
     </div>
 
     <?php if (ctype_digit((string) ($_GET['reorientee'] ?? ''))): ?>
