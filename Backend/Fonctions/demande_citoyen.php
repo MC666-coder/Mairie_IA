@@ -72,3 +72,55 @@ function iconeService(string $nom): string
     }
     return 'mairie';
 }
+
+/* ---------------------------------------------------------
+   Formulaire par nature de demande (migration 031)
+   Le citoyen décrit sa demande, l'IA propose nature + sujet
+   (Backend/chatbot/proposer_sujet.php), il valide ou choisit
+   dans les tuiles. Le SUJET décide du service et de la nature.
+--------------------------------------------------------- */
+
+/** Natures proposées (codes de types_demandes), dans l'ordre d'affichage. */
+const NATURES_DEMANDE = [
+    'signalement' => ['libelle' => 'Signaler un problème',  'icone' => 'alerte',       'aide' => 'Éclairage, voirie, propreté…'],
+    'question'    => ['libelle' => 'Poser une question',    'icone' => 'aide',         'aide' => 'Besoin d’une information'],
+    'demarche'    => ['libelle' => 'Faire une démarche',    'icone' => 'carte-identite', 'aide' => 'Acte, inscription, réservation…'],
+    'plainte'     => ['libelle' => 'Faire une réclamation', 'icone' => 'conversation', 'aide' => 'Un service qui ne va pas'],
+    'suggestion'  => ['libelle' => 'Proposer une idée',     'icone' => 'ampoule',      'aide' => 'Pour améliorer la commune'],
+    'autre'       => ['libelle' => 'Autre demande',         'icone' => 'mairie',       'aide' => 'Rien ne correspond'],
+];
+
+/** Longueur du lieu (adresse ou endroit précis). */
+const LIEU_MIN = 3;
+const LIEU_MAX = 150;
+
+/** Sujets actifs avec leur service, triés par nature puis par ordre. */
+function sujetsDemande(PDO $pdo): array
+{
+    try {
+        return $pdo->query("SELECT sj.id, sj.type_code, sj.libelle, sj.mots_cles, sj.avec_lieu, sj.service_id, s.nom_service
+                            FROM sujets_demandes sj JOIN services s ON s.id = sj.service_id
+                            WHERE sj.actif = 1 ORDER BY sj.type_code, sj.ordre, sj.libelle")->fetchAll(PDO::FETCH_ASSOC);
+    } catch (PDOException $e) {
+        error_log('sujetsDemande : table sujets_demandes absente (migration 031 ?)');
+        return [];
+    }
+}
+
+/** Un sujet actif par son id (null s'il n'existe pas ou n'est plus proposé). */
+function sujetDemande(PDO $pdo, int $id): ?array
+{
+    foreach (sujetsDemande($pdo) as $sujet) {
+        if ((int) $sujet['id'] === $id && isset(NATURES_DEMANDE[$sujet['type_code']])) {
+            return $sujet;
+        }
+    }
+    return null;
+}
+
+/** Lieu saisi : une ligne, espaces resserrés, sans balise. */
+function lieuDemande(mixed $v): string
+{
+    $v = is_string($v) ? strip_tags($v) : '';
+    return trim(mb_substr(preg_replace('/\s+/u', ' ', $v) ?? '', 0, LIEU_MAX, 'UTF-8'));
+}

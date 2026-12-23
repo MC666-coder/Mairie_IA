@@ -10,7 +10,7 @@ session_set_cookie_params([
 ]);
 session_start();
 require_once __DIR__ . '/../Backend/Config/db.php';
-require_once __DIR__ . '/../Backend/Fonctions/demande_citoyen.php'; // types, priorités, longueur du message
+require_once __DIR__ . '/../Backend/Fonctions/demande_citoyen.php'; // natures, sujets, longueurs
 
 
 
@@ -47,17 +47,17 @@ if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
    Nettoyage des données
 ---------------------------------------- */
 
-$service_id   = trim((string) ($_POST['services_id'] ?? ''));
-$type_demande = trim((string) ($_POST['type'] ?? ''));
-$message      = trim((string) ($_POST['message'] ?? ''));
-$priorite     = trim((string) ($_POST['priorite'] ?? ''));
+// Le SUJET décide de la nature (type) et du service : le navigateur n'envoie
+// ni service ni type, et la priorité est fixée par la mairie (« normale » au départ)
+$sujet_id = trim((string) ($_POST['sujet_id'] ?? ''));
+$message  = trim((string) ($_POST['message'] ?? ''));
+$lieu     = lieuDemande($_POST['lieu'] ?? '');
 
 // Saisie renvoyée au formulaire en cas d'erreur (message tronqué à la longueur maximale)
 $saisie = [
-    'services_id' => $service_id,
-    'type'        => $type_demande,
-    'message'     => mb_substr($message, 0, MESSAGE_MAX, 'UTF-8'),
-    'priorite'    => $priorite,
+    'sujet_id' => $sujet_id,
+    'lieu'     => $lieu,
+    'message'  => mb_substr($message, 0, MESSAGE_MAX, 'UTF-8'),
 ];
 
 /* ---------------------------------------
@@ -75,12 +75,10 @@ if (empty($_POST['csrf_token']) || empty($_SESSION['csrf_token']) ||
    Validation des champs
 ---------------------------------------- */
 
-if (!ctype_digit($service_id)) {
-    retourFormulaire('Choisissez le service concerné par votre demande.', $saisie);
-}
-
-if (!array_key_exists($type_demande, TYPES_DEMANDE)) {
-    retourFormulaire('Choisissez le type de demande : plainte, question ou suggestion.', $saisie);
+$sujet = ctype_digit($sujet_id) ? sujetDemande($pdo, (int) $sujet_id) : null;
+if ($sujet === null) {
+    $saisie['sujet_id'] = '';
+    retourFormulaire('Choisissez le sujet de votre demande dans la liste.', $saisie);
 }
 
 $longueur = mb_strlen($message, 'UTF-8');
@@ -91,20 +89,13 @@ if ($longueur > MESSAGE_MAX) {
     retourFormulaire('Votre message est trop long : ' . MESSAGE_MAX . ' caractères au maximum.', $saisie);
 }
 
-if (!array_key_exists($priorite, PRIORITES_DEMANDE)) {
-    retourFormulaire('Choisissez une priorité : basse, normale ou haute.', $saisie);
-}
-
-/* ---------------------------------------
-   Vérification que le service existe
----------------------------------------- */
-
-$checkService = $pdo->prepare("SELECT id FROM services WHERE id = ?");
-$checkService->execute([(int) $service_id]);
-
-if ($checkService->fetchColumn() === false) {
-    $saisie['services_id'] = '';
-    retourFormulaire('Ce service n’existe pas. Choisissez un service dans la liste.', $saisie);
+// Lieu : obligatoire pour les sujets qui en demandent un, ignoré pour les autres
+if ((int) $sujet['avec_lieu'] === 1) {
+    if (mb_strlen($lieu, 'UTF-8') < LIEU_MIN) {
+        retourFormulaire('Indiquez où se trouve le problème (adresse ou endroit précis).', $saisie);
+    }
+    // Gardé en tête du message : visible par l'agent, dans l'historique et pour l'IA agent
+    $message = 'Lieu : ' . $lieu . "\n\n" . $message;
 }
 
 /* ---------------------------------------
@@ -124,16 +115,16 @@ $_SESSION['last_demande_submit'] = time();
 ---------------------------------------- */
 
 $insert = $pdo->prepare("
-    INSERT INTO demandes (citoyen_id, service_id, type_id, message, priorite, statut, canal, created_at)
-    VALUES (?, ?, (SELECT id FROM types_demandes WHERE code = ?), ?, ?, 'nouvelle', 'formulaire', NOW())
+    INSERT INTO demandes (citoyen_id, service_id, type_id, sujet_id, message, priorite, statut, canal, created_at)
+    VALUES (?, ?, (SELECT id FROM types_demandes WHERE code = ?), ?, ?, 'normale', 'nouvelle', 'formulaire', NOW())
 ");
 
 $insert->execute([
     $citoyenId,
-    (int) $service_id,
-    $type_demande,
+    (int) $sujet['service_id'],
+    $sujet['type_code'],
+    (int) $sujet['id'],
     $message,
-    $priorite
 ]);
 
 /* ---------------------------------------

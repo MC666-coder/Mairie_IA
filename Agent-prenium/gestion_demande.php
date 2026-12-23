@@ -75,6 +75,7 @@ if (!$erreur) {
             SELECT 
                 d.*,
                 td.libelle AS type_libelle,
+                sj.libelle AS sujet_libelle,
                 s.nom_service,
                 s.delai_moyen,
                 c.prenom_citoyen,
@@ -86,6 +87,7 @@ if (!$erreur) {
                 CONCAT(ana.prenom, ' ', ana.nom) AS analyse_ia_auteur
             FROM demandes d
             LEFT JOIN types_demandes td ON d.type_id = td.id
+            LEFT JOIN sujets_demandes sj ON d.sujet_id = sj.id
             LEFT JOIN services s ON d.service_id = s.id
             LEFT JOIN citoyens c ON d.citoyen_id = c.id
             LEFT JOIN agents a ON d.agent_id = a.id
@@ -254,6 +256,10 @@ $delai      = echeanceDemande($demande);
                 <span class="font-semibold text-encre-400">·</span>
                 <span class="font-semibold text-encre-600"><?= eAgent($demande['nom_service'] ?? 'Service non attribué') ?></span>
             </h1>
+            <?php if (!empty($demande['sujet_libelle'])): ?>
+                <!-- Sujet choisi (ou validé) par le citoyen dans le formulaire -->
+                <p class="mt-1 text-sm text-encre-500">Sujet choisi par le citoyen : <span class="font-semibold text-encre-700"><?= eAgent($demande['sujet_libelle']) ?></span></p>
+            <?php endif; ?>
             <p class="mt-2 flex flex-wrap items-center gap-x-4 gap-y-1 text-sm text-encre-500">
                 <span class="inline-flex items-center gap-1.5"><?= icone('horloge') ?> Reçue le <?= eAgent(dateAgent($demande['created_at'])) ?></span>
                 <?php if ($delai['echeance'] && !$delai['terminee']): ?>
