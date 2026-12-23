@@ -11,7 +11,7 @@ document.addEventListener("DOMContentLoaded", function () {
     if (!toggleBtn || !bot) return;
 
     const fermerBtn = document.getElementById("chatbot-fermer");
-    const champ = bot.querySelector("#message");
+    const champ = bot.querySelector("#chatbot-message");
 
     function ouvrir(ouvert) {
         bot.classList.toggle("chatbot-visible", ouvert);

@@ -1,6 +1,6 @@
-# Seuls send_message.php, confirmer_demande.php et proposer_sujet.php sont des endpoints ;
+# Seuls send_message.php, confirmer_demande.php, proposer_sujet.php et etat_assistant.php sont des endpoints ;
 # tout autre fichier ajouté ici reste interdit au navigateur (liste blanche)
 Require all denied
-<FilesMatch "^(send_message|confirmer_demande|proposer_sujet)\.php$">
+<FilesMatch "^(send_message|confirmer_demande|proposer_sujet|etat_assistant)\.php$">
     Require all granted
 </FilesMatch>

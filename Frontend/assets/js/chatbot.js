@@ -5,12 +5,17 @@
      ni le citoyen ni l'IA ne peuvent injecter de code dans la page.
    - Quand l'IA prépare une demande, une carte s'affiche : le citoyen
      relit, modifie si besoin, puis confirme ou annule.
+   - Si l'IA ne répond pas : boutons de repli (demande avec ce message,
+     appeler l'accueil, réessayer). Si elle est en pause après plusieurs
+     pannes (pause_ia.php) : bandeau et raccourcis dès l'ouverture.
+     Le message n'est gardé que dans cet onglet (sessionStorage), pour
+     remplir le formulaire « Créer une demande » ; rien n'est envoyé.
    ========================================================= */
 document.addEventListener("DOMContentLoaded", () => {
 
     const loader = document.getElementById("ia-loading");
     const sendBtn = document.getElementById("send");
-    const input = document.getElementById("message");
+    const input = document.getElementById("chatbot-message");   // pas « message » : la page Créer une demande a déjà ce nom
     const chatWindow = document.getElementById("chat-window");
     // Jeton anti-CSRF : porté par la fenêtre du chat (assistant_ia.php)
     const jeton = document.getElementById("chatbot")?.dataset.jeton
@@ -19,6 +24,15 @@ document.addEventListener("DOMContentLoaded", () => {
     if (!loader || !sendBtn || !input || !chatWindow) {
         return;
     }
+
+    const fenetre = document.getElementById("chatbot");
+    const panneauPause = document.getElementById("chatbot-pause");
+    const reprise = document.getElementById("chatbot-pause-reprise");
+    const telephone = fenetre?.dataset.telephone || "";
+    const CLE_BROUILLON = "mairie_demande_brouillon";   // lu par nouvelle_demande.js
+    let finPause = 0;
+    let minuteur = null;
+    let dernierEtat = 0;
 
     const entetes = {
         "Content-Type": "application/json",
@@ -34,6 +48,91 @@ document.addEventListener("DOMContentLoaded", () => {
         }
     });
 
+    /* ---------------------------------------------------------
+       IA en pause : bandeau + raccourcis, champ fermé jusqu'à la reprise
+    --------------------------------------------------------- */
+    function afficherPause(secondes) {
+        if (!panneauPause) return;
+        finPause = secondes > 0 ? Date.now() + secondes * 1000 : 0;
+        const enPause = finPause > 0;
+        panneauPause.hidden = !enPause;
+        fenetre.classList.toggle("chatbot-en-pause", enPause);
+        input.disabled = enPause;
+        input.placeholder = enPause ? "Assistant en pause…" : input.dataset.placeholder;
+        clearInterval(minuteur);
+        if (!enPause) {
+            attente(false);
+            return;
+        }
+        sendBtn.disabled = true;
+        const majReprise = () => {
+            const reste = Math.max(0, Math.ceil((finPause - Date.now()) / 60000));
+            reprise.textContent = reste > 1
+                ? "Nouvel essai automatique dans " + reste + " min."
+                : "Nouvel essai automatique dans moins d’une minute.";
+            if (Date.now() >= finPause) {
+                afficherPause(0);       // fin de la pause : on rouvre le champ (le serveur réessaiera l'IA)
+            }
+        };
+        majReprise();
+        minuteur = setInterval(majReprise, 15000);
+    }
+
+    /* État lu à l'ouverture de la fenêtre (au plus toutes les 30 s) */
+    function lireEtat() {
+        if (Date.now() - dernierEtat < 30000) return;
+        dernierEtat = Date.now();
+        fetch("../Backend/chatbot/etat_assistant.php", { headers: { "Accept": "application/json" } })
+            .then(r => r.json())
+            .then(d => afficherPause(Number(d.pause) || 0))
+            .catch(() => {});           // état inconnu : l'assistant reste utilisable
+    }
+    input.dataset.placeholder = input.placeholder;
+    document.getElementById("ia-toggle-btn")?.addEventListener("click", lireEtat);
+    if (new URLSearchParams(location.search).get("assistant") === "ouvert") lireEtat();
+
+    /* ---------------------------------------------------------
+       L'IA n'a pas répondu : 3 boutons sous le message
+    --------------------------------------------------------- */
+    function afficherRepli(texte) {
+        retirerChoix();
+        const bloc = document.createElement("div");
+        bloc.className = "choix-demande repli-assistant";
+
+        const demande = document.createElement("a");
+        demande.href = "nouvelle_demande.php";
+        demande.textContent = "Faire une demande avec ce message";
+        demande.addEventListener("click", () => {
+            try { sessionStorage.setItem(CLE_BROUILLON, texte.slice(0, 2000)); } catch (e) { /* stockage refusé : formulaire vide */ }
+        });
+        bloc.appendChild(demande);
+
+        if (telephone) {
+            const appel = document.createElement("a");
+            appel.href = "tel:" + telephone.replace(/[^\d+]/g, "");
+            appel.className = "secondaire";
+            appel.textContent = "Appeler l’accueil · " + telephone;
+            bloc.appendChild(appel);
+        }
+
+        const reessayer = document.createElement("button");
+        reessayer.type = "button";
+        reessayer.className = "secondaire";
+        reessayer.textContent = finPause > Date.now() ? "Réessayer après la pause" : "Réessayer";
+        reessayer.addEventListener("click", () => {
+            if (finPause > Date.now()) {
+                reessayer.textContent = "L’assistant est encore en pause";
+                return;
+            }
+            bloc.remove();
+            sendMessage(texte, true);
+        });
+        bloc.appendChild(reessayer);
+
+        chatWindow.appendChild(bloc);
+        chatWindow.scrollTop = chatWindow.scrollHeight;
+    }
+
     sendBtn.addEventListener("click", () => sendMessage());
     input.addEventListener("keydown", e => {
         if (e.key === "Enter") {
@@ -45,15 +144,17 @@ document.addEventListener("DOMContentLoaded", () => {
     /**
      * Envoie le texte saisi, ou un texte imposé (bouton de choix).
      */
-    function sendMessage(texteImpose) {
+    function sendMessage(texteImpose, nouvelEssai) {
         const text = (texteImpose ?? input.value).trim();
-        if (text.length === 0 || sendBtn.disabled) {
+        if (text.length === 0 || sendBtn.disabled || finPause > Date.now()) {
             return;
         }
 
         // Dès le premier message, les suggestions de l'accueil disparaissent
         document.getElementById("chat-suggestions")?.remove();
-        addMessage(text, "user");
+        if (!nouvelEssai) {
+            addMessage(text, "user");
+        }
         if (texteImpose === undefined) {
             input.value = "";
         }
@@ -69,6 +170,11 @@ document.addEventListener("DOMContentLoaded", () => {
         .then(data => {
             attente(false);
             const bulle = addMessage(data.response ?? data.message ?? "Réponse invalide du serveur.", "bot", data.langue);
+            if (data.indisponible) {
+                if (data.pause > 0) afficherPause(Number(data.pause));
+                afficherRepli(text);
+                return;
+            }
             if (Array.isArray(data.liens) && data.liens.length) {
                 afficherLiens(bulle, data.liens);
             }
@@ -80,7 +186,8 @@ document.addEventListener("DOMContentLoaded", () => {
         })
         .catch(erreur => {
             attente(false);
-            addMessage("Le service est momentanément indisponible." + codeErreur(erreur), "bot");
+            addMessage("L'assistant ne répond pas pour le moment. Votre message est gardé : choisissez une autre façon de joindre la mairie." + codeErreur(erreur), "bot");
+            afficherRepli(text);
         });
     }
 
@@ -176,7 +283,7 @@ document.addEventListener("DOMContentLoaded", () => {
 
     function attente(active) {
         loader.style.display = active ? "flex" : "none";
-        sendBtn.disabled = active;
+        sendBtn.disabled = active || finPause > Date.now();
     }
 
     function addMessage(text, sender, langue) {

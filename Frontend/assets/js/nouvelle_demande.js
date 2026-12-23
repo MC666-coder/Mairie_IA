@@ -196,6 +196,17 @@
         bouton.lastChild.textContent = " Envoi en cours…";
     });
 
+    /* Message écrit à l'assistant quand l'IA ne répondait pas (chatbot.js) :
+       repris une seule fois dans cet onglet, le citoyen le relit avant d'envoyer */
+    try {
+        const brouillon = sessionStorage.getItem("mairie_demande_brouillon");
+        sessionStorage.removeItem("mairie_demande_brouillon");
+        if (brouillon && !message.value.trim()) {
+            message.value = brouillon.slice(0, max || 2000);
+            etat.textContent = "Votre message à l’assistant a été repris : vérifiez-le, puis cliquez sur « Continuer ».";
+        }
+    } catch (e) { /* stockage indisponible : formulaire vide */ }
+
     /* Départ : avec JavaScript, on commence par la description */
     zoneAnalyse.hidden = false;
     if (sujetCoche()) {

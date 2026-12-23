@@ -27,6 +27,24 @@ const MESSAGES_PAR_HEURE_MAX = 60;     // protection contre les abus (coût API)
 const MESSAGES_IP_VISITEUR_MAX = 30;   // par heure et par adresse IP, visiteurs non connectés
 const MESSAGES_IP_MAX = 120;           // par heure et par adresse IP, tout le monde (plusieurs personnes derrière une même box)
 
+/**
+ * L'IA ne répond pas : message clair et boutons de repli dans la fenêtre
+ * (chatbot.js : demande avec ce message, appeler l'accueil, réessayer).
+ * « pause » : secondes avant le prochain essai si l'IA est en pause (pause_ia.php).
+ */
+function repondreIndisponible(): never
+{
+    $pause = secondesPauseIA();
+    repondre([
+        'response'     => $pause > 0
+            ? "L'assistant est en pause quelques minutes. La mairie reste joignable : votre message est gardé, choisissez une autre façon de la contacter."
+            : "L'assistant ne répond pas pour le moment. Votre message est gardé : choisissez une autre façon de joindre la mairie.",
+        'indisponible' => true,
+        'pause'        => $pause,
+        'telephone'    => MAIRIE_TELEPHONE,
+    ]);
+}
+
 function repondre(array $donnees, int $code = 200): never
 {
     http_response_code($code);
@@ -66,6 +84,11 @@ $mode = $connecte ? 'citoyen-' . (int) $_SESSION['citoyen_id'] : 'visiteur';
 if (($_SESSION['chat_ia_mode'] ?? null) !== $mode) {
     unset($_SESSION['chat_ia_historique'], $_SESSION['brouillon_demande']);
     $_SESSION['chat_ia_mode'] = $mode;
+}
+
+/* IA en pause après plusieurs pannes : réponse immédiate, sans consommer le quota du citoyen */
+if (secondesPauseIA() > 0) {
+    repondreIndisponible();
 }
 
 /* 2. Anti-abus : 1 message toutes les 2 secondes, 60 par heure */
@@ -114,7 +137,7 @@ $historique = $_SESSION['chat_ia_historique'] ?? [];
 $IA = callMairieAPI($message, $historique, connaissancesCommune($pdo), $connecte);
 
 if ($IA === null) {
-    repondre(['response' => "L'assistant est momentanément indisponible. Vous pouvez contacter l'accueil de la mairie ou réessayer dans quelques minutes."]);
+    repondreIndisponible();
 }
 
 // Le fil garde la version pseudonymisée du message (jamais en base)

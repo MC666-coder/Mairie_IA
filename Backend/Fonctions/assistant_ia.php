@@ -15,6 +15,7 @@
 
 require_once __DIR__ . '/icones.php';
 require_once __DIR__ . '/../Middleware/auth.php';   // jeton_csrf()
+require_once __DIR__ . '/../Config/app.php';        // MAIRIE_TELEPHONE
 
 /** Pages publiques sans assistant. */
 const PAGES_SANS_ASSISTANT = ['Jeu-enigme.php', 'Programme.php'];
@@ -59,10 +60,20 @@ function assistantIA(): string
     }
     $version = fn (string $f) => @filemtime(__DIR__ . '/../../Frontend/assets/js/' . $f);
 
+    // Raccourcis montrés quand l'IA est en pause (pause_ia.php) : la mairie reste joignable
+    $raccourcis = '';
+    foreach ([['nouvelle_demande.php', 'stylo', 'Faire une demande'],
+              ['Contacts.php', 'horloge', 'Horaires et contacts'],
+              ['Services.php', 'mairie', 'Services et démarches'],
+              ['Portail_citoyen.php', 'cloche', 'Mes demandes']] as [$url, $ic, $libelle]) {
+        $raccourcis .= '<a href="' . $url . '">' . icone($ic) . '<span>' . $libelle . '</span></a>';
+    }
+
     return '
 <!-- ASSISTANT IA : fenêtre flottante au-dessus du bouton (Backend/Fonctions/assistant_ia.php) -->
 <section id="chatbot" class="chatbot-hidden" role="dialog" aria-labelledby="chatbot-titre" aria-hidden="true"
-         data-jeton="' . $e(jeton_csrf()) . '" data-mode="' . ($connecte ? 'citoyen' : 'visiteur') . '">
+         data-jeton="' . $e(jeton_csrf()) . '" data-mode="' . ($connecte ? 'citoyen' : 'visiteur') . '"
+         data-telephone="' . $e(MAIRIE_TELEPHONE) . '">
     <header id="chatbot-header">
         <span class="chatbot-avatar">' . icone('assistant') . '</span>
         <div class="chatbot-identite">
@@ -72,6 +83,12 @@ function assistantIA(): string
         </div>
         <button type="button" id="chatbot-fermer" aria-label="Fermer l’assistant">' . icone('fermer') . '</button>
     </header>
+    <!-- IA en pause après plusieurs pannes : affiché par chatbot.js (état lu dans etat_assistant.php) -->
+    <div id="chatbot-pause" hidden>
+        <p class="chatbot-pause-alerte" role="status">' . icone('alerte') . '<span>Assistant en pause quelques minutes. La mairie reste joignable.</span></p>
+        <nav class="chatbot-raccourcis" aria-label="Contacter la mairie sans l’assistant">' . $raccourcis . '</nav>
+        <p class="chatbot-pause-reprise" id="chatbot-pause-reprise">Nouvel essai automatique dans quelques minutes.</p>
+    </div>
     <div id="chat-window" role="log" aria-live="polite" aria-label="Conversation avec l’assistant">
         <div class="message bot-message">' . $accueil . '</div>
         <div id="chat-suggestions" class="chat-suggestions">' . $boutons . '</div>
@@ -81,8 +98,8 @@ function assistantIA(): string
         L’assistant rédige sa réponse…
     </div>
     <div id="chat-input">
-        <label for="message" class="sr-only">Votre message</label>
-        <input type="text" id="message" maxlength="500" autocomplete="off"
+        <label for="chatbot-message" class="sr-only">Votre message</label>
+        <input type="text" id="chatbot-message" maxlength="500" autocomplete="off"
                placeholder="Écrivez dans votre langue… / Write in any language…" dir="auto">
         <button id="send" type="button" aria-label="Envoyer le message">' . icone('envoyer') . '</button>
     </div>

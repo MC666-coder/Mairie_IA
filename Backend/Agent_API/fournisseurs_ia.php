@@ -19,6 +19,7 @@
 
 require_once __DIR__ . '/../Config/env.php';
 require_once __DIR__ . '/../../vendor/autoload.php';
+require_once __DIR__ . '/pause_ia.php';   // pause automatique de l'IA citoyen en cas de panne
 
 use Anthropic\Client;
 use Anthropic\Core\Exceptions\APIConnectionException;
@@ -43,14 +44,29 @@ function envoyerPromptIA(
 ): ?string {
     $fournisseur = strtolower($fournisseur ?? reglageIA('IA_FOURNISSEUR', $usage, 'gemini'));
 
-    return match ($fournisseur) {
+    // IA citoyen en pause après plusieurs pannes (pause_ia.php) : on ne l'appelle pas
+    if ($usage === 'citoyen' && ($reste = secondesPauseIA()) > 0) {
+        $log("⏸️ IA citoyen en pause (encore {$reste} s) : appel non envoyé");
+        pannePendantAppelIA(true);
+        return null;
+    }
+
+    pannePendantAppelIA(false);
+    $reponse = match ($fournisseur) {
         'claude' => envoyerClaude($prompt, $log, $logContenu, $usage),
         'gemini' => envoyerGemini($prompt, $log, $logContenu, $usage),
         default  => (function () use ($log, $fournisseur) {
             $log("❌ Fournisseur d'IA inconnu : $fournisseur (attendu : gemini ou claude)");
+            pannePendantAppelIA(true);
             return null;
         })(),
     };
+
+    // Seules les pannes comptent pour la pause (pas un refus ni une réponse vide)
+    if ($usage === 'citoyen' && ($reponse !== null || pannePendantAppelIA())) {
+        noterAppelIA($reponse !== null);
+    }
+    return $reponse;
 }
 
 /**
@@ -76,6 +92,7 @@ function envoyerGemini(string $prompt, callable $log, callable $logContenu, stri
     $cle = $_ENV[$nomCle] ?? null;
     if (!$cle) {
         $log("❌ Clé API Gemini ($nomCle) manquante");
+        pannePendantAppelIA(true);
         return null;
     }
 
@@ -113,6 +130,7 @@ function envoyerGemini(string $prompt, callable $log, callable $logContenu, stri
 
         if ($response === false) {
             $log("❌ Erreur cURL : " . curl_error($ch));
+            pannePendantAppelIA(true);   // réseau coupé ou délai dépassé
             curl_close($ch);
             return null;
         }
@@ -122,6 +140,7 @@ function envoyerGemini(string $prompt, callable $log, callable $logContenu, stri
         $decoded = json_decode($response, true);
         if (!is_array($decoded)) {
             $log("❌ Réponse non JSON (HTTP $codeHttp, " . strlen($response) . " octets)");
+            pannePendantAppelIA(true);
             return null;
         }
         if (!isset($decoded['error'])) {
@@ -136,6 +155,8 @@ function envoyerGemini(string $prompt, callable $log, callable $logContenu, stri
             continue;
         }
         $log("❌ Erreur API Google : " . json_encode($decoded['error']));
+        // Clé refusée (400 chez Google), quota, serveur saturé : le fournisseur ne répond pas
+        pannePendantAppelIA(true);
         return null;
     }
 
@@ -168,6 +189,7 @@ function envoyerClaude(string $prompt, callable $log, callable $logContenu, stri
     $cle = $_ENV['ANTHROPIC_API_KEY'] ?? null;
     if (!$cle) {
         $log("❌ Clé API Claude (ANTHROPIC_API_KEY) manquante");
+        pannePendantAppelIA(true);
         return null;
     }
 
@@ -190,15 +212,19 @@ function envoyerClaude(string $prompt, callable $log, callable $logContenu, stri
         );
     } catch (AuthenticationException $e) {
         $log("❌ Claude : clé API invalide");
+        pannePendantAppelIA(true);
         return null;
     } catch (RateLimitException $e) {
         $log("❌ Claude : limite de requêtes atteinte, réessayer plus tard");
+        pannePendantAppelIA(true);
         return null;
     } catch (APIStatusException $e) {
         $log("❌ Claude : erreur API (" . ($e->type?->value ?? 'inconnue') . ")");
+        pannePendantAppelIA(true);
         return null;
     } catch (APIConnectionException $e) {
         $log("❌ Claude : connexion impossible à l'API");
+        pannePendantAppelIA(true);
         return null;
     }
 
