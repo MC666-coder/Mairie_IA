@@ -25,7 +25,8 @@ require_once __DIR__ . '/../Middleware/auth.php';
 const HISTORIQUE_MAX = 6;              // échanges gardés pour le contexte
 const MESSAGES_PAR_HEURE_MAX = 60;     // protection contre les abus (coût API), par session
 const MESSAGES_IP_VISITEUR_MAX = 30;   // par heure et par adresse IP, visiteurs non connectés
-const MESSAGES_IP_MAX = 120;           // par heure et par adresse IP, tout le monde (plusieurs personnes derrière une même box)
+const MESSAGES_IP_MAX = 120;
+const REPONSES_GARDEES = 6;            // réponses que le bouton « Plus simple » peut reformuler           // par heure et par adresse IP, tout le monde (plusieurs personnes derrière une même box)
 
 /**
  * L'IA ne répond pas : message clair et boutons de repli dans la fenêtre
@@ -82,7 +83,7 @@ $connecte = isset($_SESSION['citoyen_id']) && compteCitoyenToujoursActif();
 // rien de ce qui a été écrit avant n'est rattaché au compte
 $mode = $connecte ? 'citoyen-' . (int) $_SESSION['citoyen_id'] : 'visiteur';
 if (($_SESSION['chat_ia_mode'] ?? null) !== $mode) {
-    unset($_SESSION['chat_ia_historique'], $_SESSION['brouillon_demande']);
+    unset($_SESSION['chat_ia_historique'], $_SESSION['brouillon_demande'], $_SESSION['chat_ia_reponses']);
     $_SESSION['chat_ia_mode'] = $mode;
 }
 
@@ -126,6 +127,27 @@ $_SESSION['chat_ia_horodatages'][] = $maintenant;
 
 /* 3. Message */
 $data = json_decode(file_get_contents('php://input'), true);
+
+/* 3 bis. Bouton « Plus simple » : reformule une réponse déjà donnée, relue dans
+   la session par son numéro (le navigateur n'envoie aucun texte) */
+if (is_array($data) && isset($data['simplifier'])) {
+    $numero = is_int($data['simplifier']) ? $data['simplifier'] : -1;
+    $origine = $_SESSION['chat_ia_reponses'][$numero] ?? null;
+    if ($origine === null) {
+        repondre(['response' => "Cette réponse n'est plus disponible. Posez à nouveau votre question.", 'simple_echec' => true], 404);
+    }
+    $simple = simplifierReponseIA($origine['texte'], $origine['langue']);
+    if ($simple === null) {
+        if (secondesPauseIA() > 0) {
+            repondreIndisponible();
+        }
+        repondre(['response' => "La version simple n'est pas disponible pour cette réponse. Vous pouvez réessayer.", 'simple_echec' => true]);
+    }
+    repondre(['response' => $simple, 'simple' => true, 'langue' => $origine['langue']]);
+}
+
+// Interrupteur « Simple » de la fenêtre : réponses en Facile à lire et à comprendre
+$modeSimple = is_array($data) && ($data['simple'] ?? false) === true;
 $message = trim(is_array($data) ? (string) ($data['message'] ?? '') : '');
 if ($message === '') {
     repondre(['response' => 'Votre message est vide.'], 400);
@@ -134,7 +156,7 @@ $message = mb_substr($message, 0, 1000);
 
 /* 4. Appel de l'IA avec le fil de discussion et les connaissances de la commune */
 $historique = $_SESSION['chat_ia_historique'] ?? [];
-$IA = callMairieAPI($message, $historique, connaissancesCommune($pdo), $connecte);
+$IA = callMairieAPI($message, $historique, connaissancesCommune($pdo), $connecte, $modeSimple);
 
 if ($IA === null) {
     repondreIndisponible();
@@ -143,6 +165,13 @@ if ($IA === null) {
 // Le fil garde la version pseudonymisée du message (jamais en base)
 $historique[] = ['citoyen' => sanitizeAgentMessage($message, true), 'assistant' => $IA['reponse']];
 $_SESSION['chat_ia_historique'] = array_slice($historique, -HISTORIQUE_MAX);
+
+// Réponse gardée pour le bouton « Plus simple » (session seulement, 6 dernières)
+$numeroReponse = (int) ($_SESSION['chat_ia_compteur'] ?? 0) + 1;
+$_SESSION['chat_ia_compteur'] = $numeroReponse;
+$_SESSION['chat_ia_reponses'] = array_slice(
+    ($_SESSION['chat_ia_reponses'] ?? []) + [$numeroReponse => ['texte' => $IA['reponse'], 'langue' => $IA['langue']]],
+    -REPONSES_GARDEES, null, true);
 
 /* 5. Brouillon de demande : vérifié côté serveur, jamais créé ici ;
       jamais pour un visiteur, même si l'IA en produit un */
@@ -197,7 +226,8 @@ if ($brouillon !== null && $IA['langue'] !== 'fr'
 }
 
 /* 6. Réponse (le navigateur reçoit le brouillon pour l'afficher et le modifier) */
-$reponse = ['response' => $IA['reponse'], 'intention' => $IA['intention'], 'langue' => $IA['langue']];
+$reponse = ['response' => $IA['reponse'], 'intention' => $IA['intention'], 'langue' => $IA['langue'],
+            'reponse_id' => $numeroReponse, 'simple' => $modeSimple];
 // Liens proposés : déjà filtrés par liensReponseIA() (pages du site et sites officiels seulement)
 if ($IA['liens']) {
     $reponse['liens'] = $IA['liens'];

@@ -10,6 +10,9 @@
      pannes (pause_ia.php) : bandeau et raccourcis dès l'ouverture.
      Le message n'est gardé que dans cet onglet (sessionStorage), pour
      remplir le formulaire « Créer une demande » ; rien n'est envoyé.
+   - Mode « réponse simple » (Facile à lire et à comprendre) : interrupteur
+     « Simple » pour toutes les réponses, ou bouton « Plus simple » sous une
+     réponse (le serveur la relit dans la session par son numéro).
    ========================================================= */
 document.addEventListener("DOMContentLoaded", () => {
 
@@ -33,6 +36,113 @@ document.addEventListener("DOMContentLoaded", () => {
     let finPause = 0;
     let minuteur = null;
     let dernierEtat = 0;
+
+    /* ---------------------------------------------------------
+       Réponses simples : interrupteur, bouton, mise en page aérée
+    --------------------------------------------------------- */
+    const CLE_SIMPLE = "mairie_assistant_simple";
+    const btnSimple = document.getElementById("chatbot-simple");
+    const modeleIcones = document.getElementById("chatbot-icones-simple");
+    let modeSimple = false;
+    try { modeSimple = sessionStorage.getItem(CLE_SIMPLE) === "1"; } catch (e) { /* stockage refusé */ }
+
+    function majInterrupteur() {
+        btnSimple?.setAttribute("aria-pressed", modeSimple ? "true" : "false");
+        fenetre?.classList.toggle("chatbot-mode-simple", modeSimple);
+    }
+    btnSimple?.addEventListener("click", () => {
+        modeSimple = !modeSimple;
+        try { sessionStorage.setItem(CLE_SIMPLE, modeSimple ? "1" : "0"); } catch (e) { /* stockage refusé */ }
+        majInterrupteur();
+    });
+    majInterrupteur();
+
+    // Petite icône selon les mots de la ligne (repère visuel, le texte reste la référence)
+    const ICONES_LIGNE = [
+        [/urgen|danger|\b(112|15|17|18)\b|pompier|samu/i, "alerte"],
+        // mots entiers (« mai » ne doit pas reconnaître « mairie »)
+        [/(?<!\p{L})(rendez-vous|date|lundi|mardi|mercredi|jeudi|vendredi|samedi|dimanche|janvier|février|mars|avril|mai|juin|juillet|août|septembre|octobre|novembre|décembre)(?!\p{L})/iu, "calendrier"],
+        [/heure|horaire|ouvert|fermé|\d+\s?h\b|\d+h\d+/i, "horloge"],
+        [/appel|téléphon|\d{2} \d{2} \d{2}/i, "telephone"],
+        [/€|euro|gratuit|payant|prix|coût|tarif/i, "euro"],
+        [/photo|carte d.identité|passeport|pièce|justificatif|document|formulaire|dossier/i, "carte-identite"],
+        [/\bbus\b|tram|ligne|arrêt|naolib/i, "bus"],
+        [/domicile|facture|logement|maison|adresse/i, "maison"],
+        [/école|cantine|enfant|crèche/i, "ecole"],
+        [/e-mail|courriel|courrier|lettre/i, "courrier"],
+        [/allez|rendez-vous à|guichet|accueil|mairie annexe|rue |place /i, "position"],
+        [/site|en ligne|internet|ants|page/i, "fleche-droite"]
+    ];
+    function iconeLigne(ligne) {
+        const trouve = ICONES_LIGNE.find(([motif]) => motif.test(ligne));
+        const nom = trouve ? trouve[1] : "valide";
+        const span = modeleIcones?.content.querySelector('[data-icone="' + nom + '"]');
+        return span ? span.cloneNode(true) : document.createElement("span");
+    }
+
+    /** Écrit un texte simple dans une bulle : une ligne = une idée, avec son icône. */
+    function rendreSimple(bulle, texte, etiquette) {
+        bulle.textContent = "";
+        bulle.classList.add("message-simple");
+        bulle.style.whiteSpace = "normal";
+        if (etiquette) {
+            const tag = document.createElement("span");
+            tag.className = "etiquette-simple";
+            tag.textContent = etiquette;
+            bulle.appendChild(tag);
+        }
+        String(texte).split("\n").map(l => l.trim()).filter(Boolean).forEach(l => {
+            const ligne = document.createElement("div");
+            ligne.className = "ligne-simple";
+            const mots = document.createElement("span");
+            mots.textContent = l;                     // texte brut, jamais de HTML
+            ligne.append(iconeLigne(l), mots);
+            bulle.appendChild(ligne);
+        });
+    }
+
+    /** Bouton « Plus simple » sous une réponse normale. */
+    function boutonPlusSimple(apres, numero, langue) {
+        const bouton = document.createElement("button");
+        bouton.type = "button";
+        bouton.className = "bouton-plus-simple";
+        bouton.textContent = "Plus simple";
+        bouton.setAttribute("aria-label", "Reformuler cette réponse plus simplement");
+        bouton.addEventListener("click", () => {
+            if (finPause > Date.now()) return;
+            bouton.disabled = true;
+            bouton.textContent = "Je simplifie…";
+            fetch("../Backend/chatbot/send_message.php", {
+                method: "POST",
+                headers: entetes,
+                body: JSON.stringify({ simplifier: numero })
+            })
+            .then(lireJson)
+            .then(data => {
+                if (data.simple) {
+                    const bulle = document.createElement("div");
+                    bulle.className = "message bot-message";
+                    bulle.dir = "auto";
+                    if (data.langue || langue) bulle.lang = data.langue || langue;
+                    rendreSimple(bulle, data.response, "Version simple");
+                    bouton.replaceWith(bulle);
+                    chatWindow.scrollTop = chatWindow.scrollHeight;
+                    return;
+                }
+                if (data.indisponible && data.pause > 0) afficherPause(Number(data.pause));
+                bouton.disabled = false;
+                bouton.textContent = "Plus simple";
+                addMessage(data.response ?? "La version simple n'est pas disponible.", "bot");
+            })
+            .catch(() => {
+                bouton.disabled = false;
+                bouton.textContent = "Plus simple";
+                addMessage("La version simple n'est pas disponible pour le moment.", "bot");
+            });
+        });
+        apres.after(bouton);
+        chatWindow.scrollTop = chatWindow.scrollHeight;
+    }
 
     const entetes = {
         "Content-Type": "application/json",
@@ -164,7 +274,7 @@ document.addEventListener("DOMContentLoaded", () => {
         fetch("../Backend/chatbot/send_message.php", {
             method: "POST",
             headers: entetes,
-            body: JSON.stringify({ message: text })
+            body: JSON.stringify({ message: text, simple: modeSimple })
         })
         .then(lireJson)
         .then(data => {
@@ -175,8 +285,15 @@ document.addEventListener("DOMContentLoaded", () => {
                 afficherRepli(text);
                 return;
             }
+            if (data.simple) {
+                rendreSimple(bulle, data.response, "");
+            }
             if (Array.isArray(data.liens) && data.liens.length) {
                 afficherLiens(bulle, data.liens);
+            }
+            // « Plus simple » sous une réponse normale (pas sous une carte de demande)
+            if (!data.simple && Number.isInteger(data.reponse_id) && !data.brouillon) {
+                boutonPlusSimple(bulle, data.reponse_id, data.langue);
             }
             if (data.brouillon) {
                 afficherBrouillon(data.brouillon);

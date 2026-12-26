@@ -26,7 +26,7 @@ function assistantIA(): string
     if (in_array($page, PAGES_SANS_ASSISTANT, true) || session_status() !== PHP_SESSION_ACTIVE) {
         return '';
     }
-    unset($_SESSION['chat_ia_historique'], $_SESSION['brouillon_demande']);
+    unset($_SESSION['chat_ia_historique'], $_SESSION['brouillon_demande'], $_SESSION['chat_ia_reponses']);
 
     $connecte = isset($_SESSION['citoyen_id']);
     $prenom = '';
@@ -60,6 +60,12 @@ function assistantIA(): string
     }
     $version = fn (string $f) => @filemtime(__DIR__ . '/../../Frontend/assets/js/' . $f);
 
+    // Icônes des lignes d'une réponse simple (chatbot.js les choisit selon les mots de la ligne)
+    $iconesSimple = '';
+    foreach (['valide', 'calendrier', 'horloge', 'telephone', 'position', 'carte-identite', 'euro', 'bus', 'maison', 'ecole', 'courrier', 'alerte', 'fleche-droite'] as $ic) {
+        $iconesSimple .= '<span data-icone="' . $ic . '">' . icone($ic) . '</span>';
+    }
+
     // Raccourcis montrés quand l'IA est en pause (pause_ia.php) : la mairie reste joignable
     $raccourcis = '';
     foreach ([['nouvelle_demande.php', 'stylo', 'Faire une demande'],
@@ -81,8 +87,13 @@ function assistantIA(): string
             <h2 id="chatbot-titre">Assistant IA de la mairie</h2>
             <p><span class="chatbot-pastille"></span> Intelligence artificielle · vérifiez les informations importantes auprès de la mairie</p>
         </div>
+        <!-- Réponses en Facile à lire et à comprendre (chatbot.js ; choix gardé dans l\'onglet) -->
+        <button type="button" id="chatbot-simple" aria-pressed="false" title="Réponses plus simples : phrases courtes, une idée par ligne">
+            <span class="chatbot-simple-curseur" aria-hidden="true"></span> Simple
+        </button>
         <button type="button" id="chatbot-fermer" aria-label="Fermer l’assistant">' . icone('fermer') . '</button>
     </header>
+    <template id="chatbot-icones-simple">' . $iconesSimple . '</template>
     <!-- IA en pause après plusieurs pannes : affiché par chatbot.js (état lu dans etat_assistant.php) -->
     <div id="chatbot-pause" hidden>
         <p class="chatbot-pause-alerte" role="status">' . icone('alerte') . '<span>Assistant en pause quelques minutes. La mairie reste joignable.</span></p>
