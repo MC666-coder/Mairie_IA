@@ -32,6 +32,15 @@ document.addEventListener("DOMContentLoaded", () => {
     const panneauPause = document.getElementById("chatbot-pause");
     const reprise = document.getElementById("chatbot-pause-reprise");
     const telephone = fenetre?.dataset.telephone || "";
+    // Carte « déjà signalé » d'une demande préparée (français, anglais, espagnol)
+    const TEXTES_CONNU = {
+        fr: { deja: "Déjà signalé : ", moi: "Vous l'avez déjà signalé : ", semaine: "Signalé cette semaine", avant: "Signalé ces dernières semaines",
+              charge: "pris en charge", voir: "Voir ma demande", aussi: "Moi aussi, me prévenir", autre: "C'est un autre problème, envoyer" },
+        en: { deja: "Already reported: ", moi: "You already reported this: ", semaine: "Reported this week", avant: "Reported in the last few weeks",
+              charge: "being handled", voir: "See my request", aussi: "Me too, keep me informed", autre: "It's another problem, send" },
+        es: { deja: "Ya señalado: ", moi: "Usted ya lo señaló: ", semaine: "Señalado esta semana", avant: "Señalado en las últimas semanas",
+              charge: "en curso", voir: "Ver mi solicitud", aussi: "Yo también, avísenme", autre: "Es otro problema, enviar" }
+    };
     const CLE_BROUILLON = "mairie_demande_brouillon";   // lu par nouvelle_demande.js
     let finPause = 0;
     let minuteur = null;
@@ -463,11 +472,40 @@ document.addEventListener("DOMContentLoaded", () => {
         aide.textContent = t.aide;
         carte.appendChild(aide);
 
+        // Même problème déjà signalé au même endroit (signalement_connu.php)
+        const c = b.connu;
+        const m = TEXTES_CONNU[b.langue] || TEXTES_CONNU.fr;
+        if (c) {
+            const bloc = document.createElement("div");
+            bloc.className = "brouillon-connu";
+            if (!TEXTES_CONNU[b.langue]) bloc.lang = "fr";
+            const fort = document.createElement("strong");
+            fort.textContent = (c.ma_demande ? m.moi : m.deja) + c.lieu;
+            const suite = document.createElement("p");
+            suite.textContent = (c.recent ? m.semaine : m.avant) + (c.en_charge ? " · " + m.charge : "");
+            bloc.append(fort, suite);
+            if (c.ma_demande) {
+                const lien = document.createElement("a");
+                lien.href = "details_demande.php?id=" + Number(c.ma_demande);
+                lien.textContent = m.voir;
+                bloc.appendChild(lien);
+            }
+            carte.appendChild(bloc);
+        }
+
         const boutons = document.createElement("div");
         boutons.className = "brouillon-boutons";
+        if (c && !c.ma_demande) {
+            const aussi = document.createElement("button");
+            aussi.type = "button";
+            aussi.textContent = m.aussi;
+            aussi.addEventListener("click", () => envoyerConfirmation(carte, { description: zone.value, moi_aussi: true }, b.langue));
+            boutons.appendChild(aussi);
+        }
         const confirmer = document.createElement("button");
         confirmer.type = "button";
-        confirmer.textContent = t.confirmer;
+        confirmer.textContent = c ? m.autre : t.confirmer;
+        if (c) confirmer.className = "secondaire";
         const annuler = document.createElement("button");
         annuler.type = "button";
         annuler.className = "secondaire";

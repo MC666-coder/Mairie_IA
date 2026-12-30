@@ -343,6 +343,23 @@
     color: var(--chat-doux);
     font-size: 12px;
 }
+/* « Déjà signalé » : même problème au même endroit (signalement_connu.php) */
+#chatbot .brouillon-connu {
+    margin: 0 0 12px;
+    padding: 10px 12px;
+    border-radius: 12px;
+    background: #e6eef9;
+    font-size: 13px;
+    overflow-wrap: anywhere;
+}
+#chatbot .brouillon-connu p {
+    margin: 2px 0 0;
+    font-size: 13px;
+}
+#chatbot .brouillon-connu a {
+    color: var(--chat-bleu);
+    font-weight: 600;
+}
 #chatbot .brouillon-boutons {
     display: flex;
     flex-wrap: wrap;

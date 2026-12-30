@@ -4,6 +4,8 @@
       l'IA propose nature + sujet (Backend/chatbot/proposer_sujet.php).
    2. « C'est bien ça » coche le sujet proposé ; « Choisir moi-même »
       (ou une IA qui ne répond pas) ouvre les tuiles nature → sujet.
+   2 bis. Même problème déjà signalé au même endroit : carte
+      « Moi aussi » (Backend/chatbot/signalement_connu.php).
    3. Le lieu n'est demandé que pour les sujets qui en ont besoin.
    Récapitulatif en direct à droite. Sans JavaScript, les tuiles et le
    lieu restent affichés. Le serveur revérifie tout
@@ -34,7 +36,11 @@
     const min = Number(message.getAttribute("minlength")) || 0;
     const max = Number(compteur.dataset.max) || 0;
     const jeton = document.querySelector('meta[name="csrf-token"]')?.content || "";
+    const connu = document.getElementById("deja-connu");
+    const champMoiAussi = document.getElementById("moi-aussi");
     let proposition = null;
+    let cleVerifiee = "";       // sujet + lieu déjà comparés aux signalements ouverts
+    let attenteVerif = 0;
 
     const sujetCoche = () => form.querySelector('input[name="sujet_id"]:checked');
 
@@ -93,6 +99,7 @@
         const longueur = message.value.length;
         compteur.textContent = longueur + " / " + max;
         compteur.classList.toggle("text-amber-600", longueur > max * 0.9);
+        planifierVerification();
     }
 
     /* 1. Proposition de l'IA */
@@ -171,6 +178,75 @@
     });
     document.getElementById("compris-modifier").addEventListener("click", () => ouvrirTuiles(""));
 
+    /* 2 bis. Ce problème est-il déjà signalé ? */
+    function cleSignalement() {
+        const sujet = sujetCoche();
+        const ou = lieu.value.trim();
+        return sujet && sujet.dataset.nature === "signalement" && sujet.dataset.lieu === "1" && ou.length >= 3
+            ? sujet.value + "|" + ou.toLowerCase() : "";
+    }
+
+    function planifierVerification() {
+        if (cleSignalement() !== cleVerifiee) {
+            connu.hidden = true;      // la carte parlait d'un autre sujet ou d'un autre lieu
+            cleVerifiee = "";         // retour au premier lieu : on revérifie
+        }
+        clearTimeout(attenteVerif);
+        attenteVerif = setTimeout(verifierConnu, 700);
+    }
+
+    /* Renvoie true si une carte vient d'être affichée. Panne ou refus : l'envoi normal reste possible. */
+    async function verifierConnu() {
+        clearTimeout(attenteVerif);
+        const cle = cleSignalement();
+        if (!cle || cle === cleVerifiee) return false;
+        cleVerifiee = cle;
+        connu.hidden = true;
+        let c = null;
+        try {
+            const reponse = await fetch("../Backend/chatbot/signalement_connu.php", {
+                method: "POST",
+                headers: { "Content-Type": "application/json", "X-CSRF-Token": jeton, "X-Requested-With": "XMLHttpRequest" },
+                body: JSON.stringify({ sujet_id: Number(sujetCoche().value), lieu: lieu.value.trim(), description: message.value.trim() }),
+                signal: AbortSignal.timeout(5000)
+            });
+            c = (await reponse.json()).connu || null;
+        } catch (e) { /* pas de carte */ }
+        if (!c || cle !== cleSignalement()) return false;
+
+        const aMoi = Number.isInteger(c.ma_demande);
+        document.getElementById("connu-titre").textContent =
+            (aMoi ? "Vous l’avez déjà signalé : " : "Déjà signalé : ") + c.probleme + ", " + c.lieu;
+        document.getElementById("connu-infos").textContent = "Service " + c.service + " · signalé " + c.quand;
+        const etape = connu.querySelector('[data-etape="charge"]');
+        etape.classList.toggle("border-green-600", c.en_charge);
+        etape.classList.toggle("text-green-800", c.en_charge);
+        etape.classList.toggle("font-semibold", c.en_charge);
+        etape.classList.toggle("border-slate-300", !c.en_charge);
+        etape.classList.toggle("text-slate-600", !c.en_charge);
+        document.getElementById("connu-moi-aussi").hidden = aMoi;
+        const lien = document.getElementById("connu-ma-demande");
+        lien.hidden = !aMoi;
+        if (aMoi) lien.href = "details_demande.php?id=" + c.ma_demande;
+        document.getElementById("connu-aide").textContent = aMoi
+            ? "Vous pouvez y ajouter un message plutôt que d’envoyer une nouvelle demande."
+            : "« Moi aussi » envoie votre demande, reliée à ce problème : vous serez prévenu quand il sera réglé.";
+        connu.hidden = false;
+        return true;
+    }
+
+    document.getElementById("connu-moi-aussi").addEventListener("click", () => {
+        champMoiAussi.value = "1";
+        form.requestSubmit();
+        // Champ manquant : le navigateur a bloqué l'envoi
+        if (!bouton.disabled) champMoiAussi.value = "";
+    });
+    document.getElementById("connu-autre").addEventListener("click", () => {
+        connu.hidden = true;
+        etat.textContent = "";
+        bouton.focus();
+    });
+
     form.querySelectorAll('input[name="nature"]').forEach((r) => r.addEventListener("change", () => {
         filtrerSujets(r.value);
         const sujet = sujetCoche();
@@ -183,6 +259,20 @@
 
     /* Envoi : un sujet est obligatoire (les tuiles peuvent être masquées) */
     form.addEventListener("submit", (e) => {
+        if (sujetCoche() && cleSignalement() && cleSignalement() !== cleVerifiee) {
+            // Envoi très rapide : on compare d'abord aux signalements ouverts, une seule fois
+            e.preventDefault();
+            bouton.disabled = true;
+            verifierConnu().then((affichee) => {
+                bouton.disabled = false;
+                if (affichee) {
+                    connu.focus();
+                } else {
+                    form.requestSubmit();
+                }
+            });
+            return;
+        }
         if (!sujetCoche()) {
             e.preventDefault();
             if (message.value.trim().length >= min && !proposition) {

@@ -97,6 +97,17 @@ try {
     repondre(['success' => false, 'message' => "La demande n'a pas pu être envoyée. Merci de réessayer."], 500);
 }
 
+// « Moi aussi » : revérifié avec le texte final, puis rattaché au signalement connu
+$principaleId = (int) ($brouillon['connu_principale'] ?? 0);
+if (is_array($data) && ($data['moi_aussi'] ?? false) === true && $principaleId > 0) {
+    require_once __DIR__ . '/../Fonctions/signalement_connu.php';
+    $sujetConnu = sujetDuBrouillon($pdo, ['description' => $description] + $brouillon);
+    if ($sujetConnu) {
+        rattacherMoiAussi($pdo, $demandeId, $principaleId,
+            signalementsConnus($pdo, $sujetConnu, $description, $description, (int) $_SESSION['citoyen_id']));
+    }
+}
+
 unset($_SESSION['brouillon_demande']);
 $message = isset($brouillon['interface']['envoyee'])
     ? str_replace('{numero}', (string) $demandeId, $brouillon['interface']['envoyee'])

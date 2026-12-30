@@ -236,6 +236,29 @@ if (empty($_SESSION['csrf_token'])) {
                            placeholder="Adresse ou endroit précis (ex. 12 rue Kervégan, parc de Procé)">
                     <p id="aide-lieu" class="m-0 mt-1 text-xs text-slate-500">Demandé pour un problème à signaler ou des travaux.</p>
                 </div>
+
+                <!-- Signalement déjà connu (nouvelle_demande.js → Backend/chatbot/signalement_connu.php) -->
+                <input type="hidden" name="moi_aussi" id="moi-aussi" value="">
+                <section id="deja-connu" class="rounded-2xl bg-[#e6eef9] p-4 text-sm text-slate-800 ring-1 ring-[#003b8e]/20" aria-labelledby="connu-titre" tabindex="-1" hidden>
+                    <div class="flex items-start gap-3">
+                        <span class="mt-0.5 shrink-0 text-lg text-[#003b8e]"><?= icone('position') ?></span>
+                        <div class="min-w-0 flex-1">
+                            <p id="connu-titre" class="m-0 text-base font-bold break-words text-slate-900"></p>
+                            <p id="connu-infos" class="m-0 mt-0.5 text-xs text-slate-600"></p>
+                            <ol class="m-0 mt-3 flex list-none gap-2 p-0 text-xs" aria-label="Avancement">
+                                <li data-etape="recu" class="flex-1 border-0 border-t-4 border-solid border-green-600 pt-1 font-semibold text-green-800">Reçu</li>
+                                <li data-etape="charge" class="flex-1 border-0 border-t-4 border-solid border-slate-300 pt-1 text-slate-600">Pris en charge</li>
+                                <li data-etape="resolu" class="flex-1 border-0 border-t-4 border-solid border-slate-300 pt-1 text-slate-600">Résolu</li>
+                            </ol>
+                        </div>
+                    </div>
+                    <div class="mt-4 flex flex-wrap gap-2">
+                        <button type="button" id="connu-moi-aussi" class="cursor-pointer rounded-full border-0 bg-[#003b8e] px-4 py-2 text-sm font-semibold text-white hover:brightness-110 disabled:cursor-wait disabled:opacity-60">Moi aussi, me prévenir</button>
+                        <a id="connu-ma-demande" href="Portail_citoyen.php" class="rounded-full bg-[#003b8e] px-4 py-2 text-sm font-semibold text-white no-underline hover:brightness-110" hidden>Voir ma demande</a>
+                        <button type="button" id="connu-autre" class="cursor-pointer rounded-full border-0 bg-white px-4 py-2 text-sm font-semibold text-[#003b8e] ring-1 ring-[#003b8e]/30 hover:bg-slate-50">C’est un autre problème</button>
+                    </div>
+                    <p id="connu-aide" class="m-0 mt-3 text-xs text-slate-600"></p>
+                </section>
             </div>
 
             <!-- COLONNE DE DROITE : récapitulatif en direct (nouvelle_demande.js) -->

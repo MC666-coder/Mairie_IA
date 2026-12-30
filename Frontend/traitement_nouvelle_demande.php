@@ -11,6 +11,7 @@ session_set_cookie_params([
 session_start();
 require_once __DIR__ . '/../Backend/Config/db.php';
 require_once __DIR__ . '/../Backend/Fonctions/demande_citoyen.php'; // natures, sujets, longueurs
+require_once __DIR__ . '/../Backend/Fonctions/signalement_connu.php'; // « Moi aussi »
 
 
 
@@ -95,6 +96,7 @@ if ((int) $sujet['avec_lieu'] === 1) {
         retourFormulaire('Indiquez où se trouve le problème (adresse ou endroit précis).', $saisie);
     }
     // Gardé en tête du message : visible par l'agent, dans l'historique et pour l'IA agent
+    $description = $message;
     $message = 'Lieu : ' . $lieu . "\n\n" . $message;
 }
 
@@ -107,6 +109,17 @@ if (time() - (int) ($_SESSION['last_demande_submit'] ?? 0) < 5) {
     retourFormulaire('Vous venez d’envoyer une demande. Patientez quelques secondes avant d’en envoyer une autre.', $saisie);
 }
 $_SESSION['last_demande_submit'] = time();
+
+/* ---------------------------------------
+   « Moi aussi » : le signalement connu montré au citoyen est en session ;
+   on revérifie qu'il correspond toujours au sujet et au lieu envoyés
+---------------------------------------- */
+
+$principaleId = (int) ($_SESSION['signalement_connu'] ?? 0);
+unset($_SESSION['signalement_connu']);
+$connus = ($_POST['moi_aussi'] ?? '') === '1' && $principaleId > 0
+    ? signalementsConnus($pdo, $sujet, $lieu, $description ?? $message, $citoyenId)
+    : [];
 
 /* ---------------------------------------
    Insertion sécurisée dans `demandes`
@@ -131,5 +144,7 @@ $insert->execute([
    Redirection propre
 ---------------------------------------- */
 
-header("Location: Portail_citoyen.php?demande=success");
+$rattachee = $connus && rattacherMoiAussi($pdo, (int) $pdo->lastInsertId(), $principaleId, $connus);
+
+header('Location: Portail_citoyen.php?demande=' . ($rattachee ? 'moi-aussi' : 'success'));
 exit();

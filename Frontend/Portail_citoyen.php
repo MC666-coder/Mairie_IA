@@ -116,9 +116,11 @@ $tableau = donneesTableauCitoyen($pdo, $citoyenId);
             </a>
         </div>
 
-        <?php if (($_GET['demande'] ?? '') === 'success'): ?>
+        <?php if (in_array($_GET['demande'] ?? '', ['success', 'moi-aussi'], true)): ?>
             <div class="mb-6 flex items-start gap-2 rounded-2xl bg-green-50 px-4 py-3 text-left text-sm font-medium text-green-800 ring-1 ring-green-600/20" role="status">
-                <?= icone('valide', 'mt-0.5') ?> Votre demande a bien été envoyée à la mairie. Vous pouvez suivre son avancement ci-dessous.
+                <?= icone('valide', 'mt-0.5') ?> <?= $_GET['demande'] === 'moi-aussi'
+                    ? 'C’est noté : votre signalement est relié au problème déjà connu. Vous serez prévenu quand il sera réglé.'
+                    : 'Votre demande a bien été envoyée à la mairie. Vous pouvez suivre son avancement ci-dessous.' ?>
             </div>
         <?php endif; ?>
 

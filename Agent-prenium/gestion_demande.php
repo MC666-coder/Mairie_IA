@@ -231,6 +231,12 @@ $estAssigne = (int) $demande['agent_id'] === (int) $agent_id;
 // Signalements regroupés (regroupement_demandes.php) : demande rattachée, ou principale d'un groupe
 require_once __DIR__ . '/../Backend/Fonctions/regroupement_demandes.php';
 $principaleGroupe   = (int) ($demande['demande_principale_id'] ?? 0);
+$groupeParCitoyen   = false;   // lien fait par le citoyen (« Moi aussi », signalement_connu.php)
+if ($principaleGroupe) {
+    $stmtLien = $pdo->prepare("SELECT COUNT(*) FROM historique_demandes WHERE demande_id = ? AND agent_id = 0 AND action = 'Même problème, indiqué par le citoyen'");
+    $stmtLien->execute([$demande_id]);
+    $groupeParCitoyen = (int) $stmtLien->fetchColumn() > 0;
+}
 $regroupees         = $principaleGroupe ? [] : demandesRegroupees($pdo, $demande_id);
 $regroupeesOuvertes = count(array_filter($regroupees, fn ($r) => $r['statut'] !== 'cloturee'));
 $peutRegrouper      = $peutTraiter && peutUnDe(['traiter_toutes_demandes', 'traiter_demandes_service']);
@@ -284,7 +290,7 @@ $delai      = echeanceDemande($demande);
         <!-- Demande rattachée à un groupe : on répond et on clôture depuis la principale -->
         <div class="mt-4 flex flex-col gap-3 rounded-2xl bg-sky-50 px-4 py-3 text-sm text-sky-900 ring-1 ring-sky-600/20 sm:flex-row sm:items-center sm:justify-between">
             <p class="flex items-start gap-2"><?= icone('groupe', 'mt-0.5 shrink-0') ?>
-                <span>Même problème que <a href="gestion_demande.php?id=<?= $principaleGroupe ?>" class="font-mono font-bold underline">DEM-<?= $principaleGroupe ?></a> (demande principale). La réponse commune et la clôture se font depuis la demande principale.</span>
+                <span>Même problème que <a href="gestion_demande.php?id=<?= $principaleGroupe ?>" class="font-mono font-bold underline">DEM-<?= $principaleGroupe ?></a> (demande principale). La réponse commune et la clôture se font depuis la demande principale.<?php if ($groupeParCitoyen): ?> <strong>Lien indiqué par le citoyen (« Moi aussi »)</strong> : détachez la demande si ce n’est pas le même problème.<?php endif; ?></span>
             </p>
             <?php if ($peutRegrouper): ?>
                 <button type="button" data-detacher="<?= (int) $demande_id ?>" class="shrink-0 cursor-pointer rounded-xl bg-white px-3 py-1.5 text-sm font-semibold text-sky-900 ring-1 ring-sky-600/30 hover:bg-sky-100">Détacher du groupe</button>

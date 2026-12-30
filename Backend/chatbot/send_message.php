@@ -211,7 +211,17 @@ if ($IA['brouillon'] !== null) {
             'titre'       => mb_substr(trim((string) ($b['titre'] ?? 'Demande')), 0, 120),
             'description' => mb_substr($description, 0, 2000),
         ];
-        $_SESSION['brouillon_demande'] = $brouillon;
+        // Même problème déjà signalé au même endroit ? (recherche du serveur, sans IA)
+        require_once __DIR__ . '/../Fonctions/signalement_connu.php';
+        $sujetConnu = sujetDuBrouillon($pdo, $brouillon);
+        $connu = $sujetConnu
+            ? (signalementsConnus($pdo, $sujetConnu, $brouillon['description'], $brouillon['description'], (int) $_SESSION['citoyen_id'])[0] ?? null)
+            : null;
+        // Le numéro de la demande retrouvée reste en session
+        $_SESSION['brouillon_demande'] = $brouillon + ['connu_principale' => $connu && $connu['ma_demande'] === null ? $connu['principale'] : 0];
+        if ($connu) {
+            $brouillon['connu'] = carteSignalementConnu($connu, $sujetConnu);
+        }
     }
 }
 
