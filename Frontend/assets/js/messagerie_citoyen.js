@@ -7,6 +7,10 @@
      et/ou court message (Backend/citoyen/messagerie.php).
    - Se met à jour toutes les 15 s tant que l'onglet est visible, et
      marque comme lus les messages de la mairie affichés.
+   - Barre de langue : les messages de l'agent peuvent être lus dans la
+     langue du citoyen (traduits par l'IA, le français fait foi). La
+     langue est devinée d'après ses messages ; son choix est gardé
+     dans l'onglet.
    Tout texte est inséré avec textContent : aucun HTML n'est interprété.
    ========================================================= */
 document.addEventListener("DOMContentLoaded", () => {
@@ -25,11 +29,25 @@ document.addEventListener("DOMContentLoaded", () => {
     const compteurCaracteres = document.getElementById("compteur-caracteres");
     const statut = document.getElementById("messagerie-statut");
     const jeton = document.querySelector('meta[name="csrf-token"]')?.content ?? "";
+    const barreLangue = document.getElementById("barre-langue");
+    const choixLangue = document.getElementById("langue-messages");
+    const statutLangue = document.getElementById("langue-statut");
 
     const URL = "../Backend/citoyen/messagerie.php";
     const INTERVALLE_MS = 15000;
     let signature = "";
     let minuterie = null;
+
+    /* Traductions : clé « id|langue » -> texte traduit, ou false si impossible */
+    const CLE_LANGUE = "mairie_langue_messages";
+    const traductions = new Map();
+    const originauxOuverts = new Set();
+    let langue = sessionStorage.getItem(CLE_LANGUE) || "fr";
+    let derniersMessages = [];
+    let traductionEnCours = false;
+    let traductionSuspendue = false;
+    choixLangue.value = langue;
+    if (choixLangue.value !== langue) choixLangue.value = langue = "fr"; // langue qui n'est plus proposée
 
     /* ---------- Outils ---------- */
 
@@ -76,7 +94,7 @@ document.addEventListener("DOMContentLoaded", () => {
             const bulle = element("div", `bulle bulle-${m.auteur}`);
             bulle.dir = "auto";
             bulle.append(element("span", "bulle-auteur", m.nom));
-            bulle.append(element("p", "bulle-texte", m.message));
+            bulle.append(...texteBulle(m));
             if (m.document) bulle.append(lienDocument(m.document));
             bulle.append(element("span", "bulle-heure", m.heure));
             fil.append(bulle);
@@ -85,6 +103,87 @@ document.addEventListener("DOMContentLoaded", () => {
         if (enBas || !fil.dataset.charge) fil.scrollTop = fil.scrollHeight;
         fil.dataset.charge = "1";
     }
+
+    /* Texte d'une bulle : original, ou traduction avec sa mention */
+    function texteBulle(m) {
+        if (m.auteur !== "agent" || langue === "fr") {
+            return [element("p", "bulle-texte", m.message)];
+        }
+        const traduction = traductions.get(`${m.id}|${langue}`);
+        if (traduction === undefined) {
+            return [element("p", "bulle-texte", m.message),
+                    element("span", "bulle-traduction", traductionSuspendue ? "Traduction indisponible pour le moment" : "Traduction en cours…")];
+        }
+        if (traduction === false) {
+            return [element("p", "bulle-texte", m.message),
+                    element("span", "bulle-traduction", "Traduction indisponible : message original en français")];
+        }
+        const ouvert = originauxOuverts.has(m.id);
+        const texte = element("p", "bulle-texte", ouvert ? m.message : traduction);
+        texte.lang = ouvert ? "fr" : langue;
+        texte.dir = "auto";
+        const mention = element("span", "bulle-traduction", "Traduit par l'IA · ");
+        const bouton = element("button", "bulle-original", ouvert ? "voir la traduction" : "voir l'original en français");
+        bouton.type = "button";
+        bouton.addEventListener("click", () => {
+            ouvert ? originauxOuverts.delete(m.id) : originauxOuverts.add(m.id);
+            afficherMessages(derniersMessages);
+        });
+        mention.append(bouton);
+        return [texte, mention];
+    }
+
+    /* Traduit, un par un, les messages de l'agent pas encore traduits */
+    async function traduireManquants() {
+        if (traductionEnCours || traductionSuspendue || langue === "fr") return;
+        traductionEnCours = true;
+        const cible = langue;
+        for (const m of derniersMessages) {
+            if (m.auteur !== "agent" || traductions.has(`${m.id}|${cible}`)) continue;
+            if (langue !== cible) break;
+            const corps = new FormData();
+            corps.append("action", "traduire");
+            corps.append("demande_id", demandeId);
+            corps.append("message_id", m.id);
+            corps.append("langue", cible);
+            let data;
+            try {
+                const res = await fetch(URL, { method: "POST", credentials: "same-origin",
+                    headers: { "Accept": "application/json", "X-CSRF-Token": jeton }, body: corps });
+                data = await res.json();
+            } catch {
+                data = { success: false, pause: true };
+            }
+            if (data.success) {
+                traductions.set(`${m.id}|${cible}`, data.traduction);
+            } else if (data.pause || data.limite) {
+                // Service en pause ou limite atteinte : on réessaiera au prochain chargement
+                traductionSuspendue = true;
+                statutLangue.textContent = data.limite ? data.message : "Traduction momentanément indisponible.";
+                setTimeout(() => { traductionSuspendue = false; statutLangue.textContent = ""; }, 60000);
+                break;
+            } else {
+                traductions.set(`${m.id}|${cible}`, false);
+            }
+            afficherMessages(derniersMessages);
+        }
+        traductionEnCours = false;
+        afficherMessages(derniersMessages);
+    }
+
+    function changerLangue(nouvelle, choisieParLeCitoyen) {
+        langue = nouvelle;
+        choixLangue.value = nouvelle;
+        if (choisieParLeCitoyen) sessionStorage.setItem(CLE_LANGUE, nouvelle);
+        originauxOuverts.clear();
+        afficherMessages(derniersMessages);
+        traduireManquants();
+    }
+
+    choixLangue.addEventListener("change", () => {
+        statutLangue.textContent = "";
+        changerLangue(choixLangue.value, true);
+    });
 
     function afficherListe(idListe, idCompteur, documents, texteVide) {
         const liste = document.getElementById(idListe);
@@ -135,7 +234,18 @@ document.addEventListener("DOMContentLoaded", () => {
             aideFichier.textContent = `PDF, JPG, PNG, DOCX ou XLSX, ${data.taille_max_mo} Mo maximum.`;
             if (data.signature !== signature) {
                 signature = data.signature;
+                derniersMessages = data.messages;
+                // La barre n'apparaît qu'une fois que l'agent a écrit
+                barreLangue.hidden = !data.messages.some(m => m.auteur === "agent");
+                // Première visite : la langue devinée d'après les messages du citoyen
+                if (!sessionStorage.getItem(CLE_LANGUE) && data.langue_proposee && langue === "fr" && !barreLangue.dataset.devinee) {
+                    barreLangue.dataset.devinee = "1";
+                    langue = data.langue_proposee;
+                    choixLangue.value = langue;
+                    statutLangue.textContent = "Langue choisie d'après vos messages.";
+                }
                 afficherMessages(data.messages);
+                traduireManquants();
                 afficherListe("liste-docs-mairie", "compteur-docs-mairie", data.documents.mairie,
                               "Aucun document envoyé par la mairie pour le moment.");
                 afficherListe("liste-docs-citoyen", "compteur-docs-citoyen", data.documents.citoyen,

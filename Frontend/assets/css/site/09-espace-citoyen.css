@@ -425,3 +425,64 @@
     color: #666;
     font-size: 0.9rem;
 }
+
+/* Langue de lecture des messages de l'agent (traduits par l'IA, le français fait foi) */
+.barre-langue {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px;
+    padding: 8px 12px;
+    border-radius: 8px;
+    background: #f5f5fe;
+    color: #000091;
+    font-size: 0.9rem;
+}
+
+.barre-langue[hidden] {
+    display: none;
+}
+
+.barre-langue select {
+    padding: 4px 8px;
+    border: 1px solid #c5c5e8;
+    border-radius: 6px;
+    background: #fff;
+    color: #161616;
+    font-size: 0.9rem;
+}
+
+.barre-langue-foi {
+    padding: 2px 10px;
+    border-radius: 10px;
+    background: #fff4d6;
+    color: #6b4a00;
+    font-size: 0.8rem;
+}
+
+.barre-langue-statut {
+    flex-basis: 100%;
+    color: #555;
+    font-size: 0.8rem;
+}
+
+.barre-langue-statut:empty {
+    display: none;
+}
+
+.bulle-traduction {
+    display: block;
+    margin-top: 2px;
+    font-size: 0.75rem;
+    color: #555;
+}
+
+.bulle-original {
+    padding: 0;
+    border: 0;
+    background: none;
+    color: #000091;
+    font-size: inherit;
+    text-decoration: underline;
+    cursor: pointer;
+}

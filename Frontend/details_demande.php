@@ -11,6 +11,7 @@ require_once __DIR__ . '/../Backend/Fonctions/carte_profil.php';
 require_once __DIR__ . '/../Backend/Fonctions/icones.php';
 require_once __DIR__ . '/../Backend/Fonctions/tableau_citoyen.php'; // pastilles, frise, libellés
 require_once __DIR__ . '/../Backend/Middleware/auth.php'; // jeton CSRF de la messagerie
+require_once __DIR__ . '/../Backend/Fonctions/traduction_messages.php'; // langues proposées
 
 /**
  * Sécurisation renforcée de la session
@@ -168,6 +169,20 @@ try {
                         L’agent qui traite votre demande vous écrit ici s’il a besoin d’un document
                         ou pour vous envoyer une attestation. Vous pourrez alors lui répondre.
                     </p>
+                </div>
+
+                <!-- Langue de lecture des messages de l'agent (traduits par l'IA ; le français fait foi) -->
+                <div id="barre-langue" class="barre-langue" hidden>
+                    <?= icone('langue') ?>
+                    <label for="langue-messages">Lire les réponses en</label>
+                    <select id="langue-messages">
+                        <option value="fr">Français (original)</option>
+                        <?php foreach (LANGUES_TRADUCTION as $code => $nomLangue): ?>
+                            <option value="<?= $code ?>" lang="<?= $code ?>"><?= htmlspecialchars($nomLangue, ENT_QUOTES, 'UTF-8') ?></option>
+                        <?php endforeach; ?>
+                    </select>
+                    <span class="barre-langue-foi">Le français fait foi</span>
+                    <span id="langue-statut" class="barre-langue-statut" role="status"></span>
                 </div>
 
                 <div id="fil-messages" class="fil-messages" role="log" aria-live="polite" aria-label="Conversation avec la mairie">

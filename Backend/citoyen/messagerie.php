@@ -6,6 +6,8 @@
    POST action=reponse           réponse du citoyen (multipart) :
                                  document et/ou court message
    POST action=lu                messages de la mairie marqués comme lus
+   POST action=traduire          un message de l'agent traduit dans la langue
+                                 du citoyen (traduction_messages.php)
 
    Règles (voir Backend/Fonctions/conversation_demande.php) :
    - c'est l'agent assigné qui écrit au citoyen ; le citoyen ne peut
@@ -25,11 +27,14 @@ require_once __DIR__ . '/../Config/db.php';
 require_once __DIR__ . '/../Middleware/auth.php';
 require_once __DIR__ . '/../Fonctions/historique_demande.php';
 require_once __DIR__ . '/../Fonctions/conversation_demande.php';
+require_once __DIR__ . '/../Fonctions/traduction_messages.php';
 
 const REPONSE_MAX            = 500;   // caractères d'un message citoyen
 const REPONSES_SANS_AGENT    = 5;     // réponses possibles avant que l'agent réécrive
 const ENVOIS_PAR_HEURE       = 30;
 const DOCUMENTS_CITOYEN_MAX  = 20;    // par demande
+const TRADUCTIONS_PAR_HEURE  = 60;    // traductions nouvelles (celles gardées en session ne comptent pas)
+const TRADUCTIONS_GARDEES    = 100;
 
 function repondre(array $donnees, int $code = 200): never
 {
@@ -54,7 +59,7 @@ if ($methode === 'POST') {
 
 /* 2. La demande doit appartenir au citoyen (sinon : introuvable) */
 $demandeId = (int) ($methode === 'GET' ? ($_GET['demande_id'] ?? 0) : ($_POST['demande_id'] ?? 0));
-$stmt = $pdo->prepare("SELECT id, statut FROM demandes WHERE id = ? AND citoyen_id = ?");
+$stmt = $pdo->prepare("SELECT id, statut, message FROM demandes WHERE id = ? AND citoyen_id = ?");
 $stmt->execute([$demandeId, $citoyenId]);
 $demande = $stmt->fetch(PDO::FETCH_ASSOC);
 if (!$demande) {
@@ -104,11 +109,15 @@ if ($methode === 'GET') {
     $stmt->execute([$demandeId]);
     $messages = [];
     $nonLus = 0;
+    $textesCitoyen = [(string) ($demande['message'] ?? '')];
     foreach ($stmt->fetchAll(PDO::FETCH_ASSOC) as $m) {
         $t = strtotime($m['created_at']);
         $estAgent = $m['auteur_type'] === 'agent';
         if ($estAgent && $m['statut'] === 'nouveau') {
             $nonLus++;
+        }
+        if (!$estAgent && !$m['fichier_id']) {
+            $textesCitoyen[] = $m['message'];
         }
         $messages[] = [
             'id'      => (int) $m['id'],
@@ -152,6 +161,8 @@ if ($methode === 'GET') {
         'non_lus'   => $nonLus,
         'reponse_max' => REPONSE_MAX,
         'taille_max_mo' => round(tailleMaxDocument() / 1048576, 1),
+        // Langue devinée d'après ce que le citoyen a écrit (null = français)
+        'langue_proposee' => langueProbableCitoyen($textesCitoyen),
     ] + $donnees);
 }
 
@@ -165,6 +176,46 @@ if ($action === 'lu') {
                    WHERE demande_id = ? AND auteur_type = 'agent' AND statut = 'nouveau'")
         ->execute([$demandeId]);
     repondre(['success' => true]);
+}
+
+/* ---------------------------------------------------------
+   POST action=traduire : un message de l'agent dans la langue du citoyen
+   Le texte vient de la base (jamais du navigateur) ; le français fait foi.
+--------------------------------------------------------- */
+if ($action === 'traduire') {
+    $langue = (string) ($_POST['langue'] ?? '');
+    if (!isset(LANGUES_TRADUCTION[$langue])) {
+        repondre(['success' => false, 'message' => 'Langue non proposée.'], 400);
+    }
+    $stmt = $pdo->prepare("SELECT message FROM messages_demandes WHERE id = ? AND demande_id = ? AND auteur_type = 'agent'");
+    $stmt->execute([(int) ($_POST['message_id'] ?? 0), $demandeId]);
+    $texte = $stmt->fetchColumn();
+    if ($texte === false) {
+        repondre(['success' => false, 'message' => 'Message introuvable.'], 404);
+    }
+    // Déjà traduit dans cette session (et le texte n'a pas changé) : rien à refaire
+    $cle = (int) $_POST['message_id'] . '|' . $langue . '|' . hash('sha256', $texte);
+    if (isset($_SESSION['traductions'][$cle])) {
+        repondre(['success' => true, 'traduction' => $_SESSION['traductions'][$cle], 'langue' => $langue]);
+    }
+    $maintenant = time();
+    $_SESSION['traductions_envois'] = array_values(array_filter(
+        $_SESSION['traductions_envois'] ?? [], fn($t) => $t > $maintenant - 3600));
+    if (count($_SESSION['traductions_envois']) >= TRADUCTIONS_PAR_HEURE) {
+        repondre(['success' => false, 'limite' => true, 'message' => 'Trop de traductions demandées. Merci de réessayer plus tard.'], 429);
+    }
+    $_SESSION['traductions_envois'][] = $maintenant;
+    // L'appel à l'IA prend quelques secondes : la session est libérée pendant ce temps
+    session_write_close();
+    $traduction = traduireMessageAgent($texte, $langue);
+    if ($traduction === null) {
+        repondre(['success' => false, 'indisponible' => true, 'pause' => secondesPauseIA() > 0,
+                  'message' => 'Traduction indisponible pour le moment. Le message en français reste affiché.'], 503);
+    }
+    session_start();
+    $_SESSION['traductions'][$cle] = $traduction;
+    $_SESSION['traductions'] = array_slice($_SESSION['traductions'], -TRADUCTIONS_GARDEES, null, true);
+    repondre(['success' => true, 'traduction' => $traduction, 'langue' => $langue]);
 }
 
 /* ---------------------------------------------------------
